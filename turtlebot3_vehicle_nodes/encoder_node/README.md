@@ -1,0 +1,39 @@
+# Node Description:
+
+This node is used with a Parallax Feedback 360 Servo motor mounted
+atop a Turtlebot 3 with a rotating sensor frame. The feedback wire
+from the servo motor is used to collect angular position readings from
+the build in rotary absolute encoder. This node publishes the
+angular position readings from the servo motor in the units of radians.
+The user has the option to specify the publishing rate of the angular
+position readings in samples per second. 
+
+The product page for the Parallax servo motor is given below.
+
+[(https://www.parallax.com/product/parallax-feedback-360-high-speed-servo/)]
+
+The pin description for the feedback signal is given below. Note this is
+accounted for in the pin initialization step.
+
+![Parallax servo pin descriptions](/turtlebot3_vehicle_nodes/pin_descriptions.png)
+
+The feedback wire from the servo carries a PWM signal that can be converted
+to the angular position of the rotating sensor frame. The angular position 
+can be calculated with the following equation.
+
+![Parallax servo angular position calculation](/turtlebot3_vehicle_nodes/angular_position_calculation.png)
+
+## ROS Communication:
+
+Output Topic Publishing:
+
+- Output Topic: The node publishes Float64 messages which contain angular position readings in radians.
+
+## Example of Launching This Node:
+
+```
+cd ~/turtlebot3_ws
+colcon build --packages-select turtlebot3_vehicle_nodes
+source install/setup.bash
+ros2 run turtlebot3_vehicle_nodes encoder_node {output_topic} {desired_publishing_rate} --display
+```

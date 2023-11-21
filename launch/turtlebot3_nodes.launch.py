@@ -1,0 +1,195 @@
+#!/usr/bin/python3
+# -*- coding: utf-8 -*-
+
+"""This script is used to launch all the ROS2 nodes necessary for
+a test with the turtlebot 3 vehicle.
+"""
+
+from launch import LaunchDescription
+from launch.actions import ExecuteProcess
+
+# pylint: disable=too-many-locals
+# pylint: disable=too-many-statements
+
+def generate_launch_description():
+    """This function creates a launch description for the robot."""
+
+    ### Initialize Variables
+    # Entity name
+    entity_name = 'tb3_6'
+    # Set the publishing rate of the sensor
+    sensor_pub_rate = 10 # samples per second
+    # Selected spin type, either 'full' or 'bnf' for back and forth
+    spin_type = 'bnf'
+    # Selected initial angular position of the rotating sensor frame
+    starting_angle = -90 # in degrees
+    # Selected spin speed
+    spin_rpm = 20 # throttle setting
+    # Selected spin envelope used if 'bnf' spin type is selected
+    spin_envelope = [-90,90] # in degrees
+
+
+    # Initialize Configuration filepaths
+    # pylint: disable=line-too-long
+    filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/filter_files/rms_prop_bnf_spinning.json'
+    controller_script_filepath = '/home/pi/turtlebot3_ws/src/ros_esc/ros_esc/controller_node/controller_files/rms_prop.py'
+    control_function_name = 'control_function'
+    # pylint: enable=line-too-long
+
+
+    ### Initialize Package Names
+    tb3_nodes_pkg = 'turtlebot3_vehicle_nodes'
+    esc_nodes_pkg = 'ros_esc'
+
+
+    ### Initialize ros2 node communication, this is where we tell the nodes
+    # what topic to subscribe to for input data, and what topic to publish
+    # to to make output data avaliable.
+
+    # Encoder Node (1 output topic):
+    encoder_out_topic = f'{entity_name}/encoder_chatter'
+
+    # Microphone Node (1 output topic):
+    microphone_out_topic = f'{entity_name}/microphone_chatter'
+
+    # Rotate Frame Node (1 input topic, 1 output topic):
+    rotate_frame_inp_enc_topic = encoder_out_topic
+    rotate_frame_out_timekeeper_topic = f'{entity_name}/timekeeper_chatter'
+
+    # Filter Node (3 input topics, 1 output topic):
+    filter_inp_cost_topic = microphone_out_topic
+    filter_inp_encoder_topic = encoder_out_topic
+    filter_inp_timekeeper_topic = rotate_frame_out_timekeeper_topic
+    filter_out_topic = f'{entity_name}/filter_chatter'
+
+    # Controller Node (3 input topics, 1 output topic):
+    control_inp_value_topic = filter_out_topic
+    control_inp_state_topic = '/odom'
+    control_inp_timekeeper_topic = rotate_frame_out_timekeeper_topic
+    control_out_topic = '/cmd_vel'
+
+
+    ### Create launch description, use execute process to run terminal commands
+    # Launch the Encoder Node
+    encoder_node_launch = ExecuteProcess(
+        cmd=[
+            'ros2','run',
+            tb3_nodes_pkg,
+            'encoder_node',
+
+            # User specified topics
+            encoder_out_topic,
+
+            # Uncomment the following to view data in terminal:
+            # '--display'
+        ],
+        output='screen'
+    )
+
+    # Launch the Microphone Node
+    microphone_node_launch = ExecuteProcess(
+        cmd=[
+            'ros2','run',
+            tb3_nodes_pkg,
+            'microphone_node',
+
+            # User specified topics
+            microphone_out_topic,
+
+            # Set the publishing rate
+            '--publish_rate',
+            str(sensor_pub_rate),
+
+            # Uncomment the following to view data in terminal:
+            # '--display'
+        ],
+        output='screen'
+    )
+
+    # Launch the Rotate Frame Node
+    rotate_frame_node_launch = ExecuteProcess(
+        cmd=[
+            'ros2','run',
+            tb3_nodes_pkg,
+            'rotate_frame_node',
+
+            # User specified topics
+            rotate_frame_inp_enc_topic,
+            rotate_frame_out_timekeeper_topic,
+
+            # User input options
+            spin_type,
+            '--start_position',
+            str(starting_angle),
+            '--speed',
+            str(spin_rpm),
+            '--envelope',
+            str(spin_envelope[0]),
+            str(spin_envelope[1]),
+        ],
+        output='screen'
+    )
+
+    # Launch the Filter Node
+    filter_node_launch = ExecuteProcess(
+        cmd=[
+            'ros2','run',
+            esc_nodes_pkg,
+            'filter_node',
+
+            # User specified topics
+            filter_inp_cost_topic,
+            filter_inp_encoder_topic,
+            filter_inp_timekeeper_topic,
+            filter_out_topic,
+
+            # User input filter config file
+            '--filter_file',
+            filter_node_config,
+
+            # Uncomment the following to specify if we combine encoder 
+            # data with the cost function data and input this into the filter
+            '--encoder_data',
+
+
+            # Uncomment the following to view data in terminal
+            # '--display'
+        ],
+        output='screen'
+    )
+
+    # Launch the Controller Node
+    controller_node_launch = ExecuteProcess(
+        cmd=[
+            'ros2','run',
+            esc_nodes_pkg,
+            'controller_node',
+
+            # User specified topics
+            control_inp_value_topic,
+            control_inp_state_topic,
+            control_inp_timekeeper_topic,
+            control_out_topic,
+
+            # User input controller script filepath
+            controller_script_filepath,
+            # User input control function name
+            control_function_name,
+
+            # Uncomment the following to view data in terminal:
+            # '--display'
+        ],
+        output='screen'
+    )
+
+    # Create and return launch description object
+    return LaunchDescription(
+        [
+            # Launch our nodes
+            encoder_node_launch,
+            microphone_node_launch,
+            rotate_frame_node_launch,
+            # filter_node_launch,
+            # controller_node_launch,
+        ]
+    )
