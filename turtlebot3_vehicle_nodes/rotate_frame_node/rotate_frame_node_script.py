@@ -91,9 +91,8 @@ class RotateFrame(Node):
 
         # Set the initial angular position
         if args.start_pos is not None:
-            # Covert the desired starting angle to radians,
-            # and ensure the starting angle is positive
-            self.starting_angle = (args.start_pos*np.pi/180)%(2*np.pi)
+            # Ensure the starting angle is positive
+            self.starting_angle = args.start_pos % 360
         else:
             self.starting_angle = 0 # default in degrees/rads
 

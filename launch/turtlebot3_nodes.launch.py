@@ -128,7 +128,7 @@ def generate_launch_description():
 
             # User input options
             spin_type,
-            '--start_position',
+            '--starting_position',
             str(starting_angle),
             '--speed',
             str(spin_rpm),
