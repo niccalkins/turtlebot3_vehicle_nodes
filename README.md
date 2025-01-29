@@ -1,8 +1,53 @@
-# Package Description:
+# Turtlebot3 Vehicle Nodes
 
-This package contains several ROS2 nodes built to run on a turtlebot for an
-experiment. A basic description of these nodes is given here, see the README 
-files within each subfolder for more information.
+This package enables ESC testing with a turtlebot with a rotating sensor frame. This
+package includes several ROS2 nodes built specifically to work with the microphone sensors
+and servo motors used in the vehicle construction. Please use the turtlebot launch file
+to configure and start and experiment. This package is intended to be used with ros_esc and
+extremum-seeking from the DSIM Lab Gitlab.
+
+![Visualization of the turtlebot vehicle with a rotating sensor frame.](/turtlebot3_rotating_sensor_model.jpg)
+
+## Author Information
+
+Nicholas Calkins
+
+Dynamic Systems and Intelligent Machines (DSIM)
+
+San Diego State University (SDSU)
+
+email: ncalkins8746@sdsu.edu
+
+## Installation Instructions
+
+This package can either be downloaded via git using 
+
+```
+user@machine:~$ git clone https://gitlab.com/dsim-lab/robots/turtlebot-3/turtlebot3_vehicle_nodes.git
+```
+
+for those who have access to the DSIM Lab Gitlab group. Otherwise one will need to download
+the package directly via some compressed file.
+
+This package is designed to be used with
+- ROS2 Humble
+
+This package has several dependencies that need to be installed prior to use 
+- The extremum-seeking package from the DSIM Lab Gitlab, can be downloaded and installed via git using
+
+```
+user@machine:~$ cd ~
+user@machine:~$ git clone https://gitlab.com/dsim-lab/extremum-seeking/extremum-seeking.git
+user@machine:~$ cd extremum-seeking
+user@machine:~$ ~/extremum-seeking$ pip install -e .
+```
+
+- The ros_esc package from the DSIM Lab Gitlab, can be downloaded via git using
+```
+user@machine:~$ git clone https://gitlab.com/dsim-lab/ros-packages/ros-esc.git
+```
+
+## To Start An Experiment:
 
 This package contains launch files which start an experiment with this turtlebot.
 These following steps are all handled by the xml launch file within this package. 
@@ -11,36 +56,11 @@ The launch procedure goes as follows:
 1. Launch the turtlebot bringup
 2. Launch the ros2 nodes that are necessary for an experiment
 
-![Visualization of the turtlebot vehicle with a rotating sensor frame.](/turtlebot3_rotating_sensor_model.jpg)
-
-## Rotate Sensor Frame:
-
-The rotate frame node is responsible for rotating the sensor frame on the
-vehicle. This sends PWM commands to the Parallax Feedback 360 Servo motor which
-causes it to rotate. The instant the rotating frame starts to turn is considered
-the "start time" of an experiment. This node publishes timekeeping information 
-using this start time. This is necessary to sync up any time dependent cost
-functions, filters, or controllers.
-
-## Frame Angular Position Readings:
-
-The encoder node is responsible for reading the PWM feedback from the 
-Parallax Feedback 360 Servo motor, then publishing the angular position.
-
-## Microphone Readings:
-
-The microphone node is responsible for converting sampled data from a 
-Bruel & Kjaer 20kHz Precision Array Type 4958 Microphone connected to
-a MCC 172 Daqhat. The node reads the data from the daqhat buffer then 
-converts to a decibel readings. These decibel readings are considered
-"cost values" in an experiment.
-
-
-## To Start An Experiment:
+Use the following commands to start an experiment.
 
 ```
-cd ~/turtlebot3_ws
-colcon build --packages-select turtlebot3_vehicle_nodes ros_esc
-source install/setup.bash
-ros2 launch turtlebot3_vehicle_nodes vehicle.launch.xml
+user@machine:~$ cd ~/turtlebot3_ws
+user@machine:~$ colcon build --packages-select turtlebot3_vehicle_nodes ros_esc
+user@machine:~$ source install/setup.bash
+user@machine:~$ ros2 launch turtlebot3_vehicle_nodes vehicle.launch.xml
 ```
