@@ -11,6 +11,8 @@ The launch procedure goes as follows:
 1. Launch the turtlebot bringup
 2. Launch the ros2 nodes that are necessary for an experiment
 
+![Visualization of the turtlebot vehicle with a rotating sensor frame.](/turtlebot3_rotating_sensor_model.jpg)
+
 ## Rotate Sensor Frame:
 
 The rotate frame node is responsible for rotating the sensor frame on the
