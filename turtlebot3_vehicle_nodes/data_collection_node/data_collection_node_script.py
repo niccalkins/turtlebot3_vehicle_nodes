@@ -157,7 +157,7 @@ class DataCollection(Node):
         """This function collects the encoder information."""
 
         # Get the encoder reading
-        self.encoder_data = msg.data[0]
+        self.encoder_data = [msg.data[0]]
 
     def cost_callback(self,msg=Float64MultiArray):
         """This function collects the cost value information.
@@ -168,7 +168,7 @@ class DataCollection(Node):
         """
 
         # Collect the cost value
-        self.cost_data = msg.data
+        self.cost_data = [msg.data[0]]
 
     def filter_callback(self,msg=Float64MultiArray):
         """This function collects the filter value information.

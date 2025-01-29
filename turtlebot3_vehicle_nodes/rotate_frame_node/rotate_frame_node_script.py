@@ -236,7 +236,7 @@ class RotateFrame(Node):
                     self.spin_dir = True
             
             # Spin the servo at a slow speed
-            self.spin_servo(10)
+            self.spin_servo(15)
 
             # Check if we're close to the desired angular position
             if current_angle >= des_angle - tol and current_angle <= des_angle + tol:
