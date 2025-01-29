@@ -27,11 +27,13 @@ def generate_launch_description():
     spin_rpm = 20 # throttle setting
     # Selected spin envelope used if 'bnf' spin type is selected
     spin_envelope = [-90,90] # in degrees
+    # Directory to save the test folders to
+    data_collection_filepath = '/home/pi/turtlebot_rotating_mic_tests'
 
 
     # Initialize Configuration filepaths
     # pylint: disable=line-too-long
-    filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/filter_files/rms_prop_bnf_spinning.json'
+    filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/controller_files/rms_prop.py'
     controller_script_filepath = '/home/pi/turtlebot3_ws/src/ros_esc/ros_esc/controller_node/controller_files/rms_prop.py'
     control_function_name = 'control_function'
     # pylint: enable=line-too-long
@@ -67,6 +69,13 @@ def generate_launch_description():
     control_inp_state_topic = '/odom'
     control_inp_timekeeper_topic = rotate_frame_out_timekeeper_topic
     control_out_topic = '/cmd_vel'
+
+    # Data Collection Node (5 input topics):
+    data_collection_inp_timekeeper_topic = rotate_frame_out_timekeeper_topic
+    data_collection_inp_encoder_topic = encoder_out_topic
+    data_collection_inp_cost_topic = microphone_out_topic
+    data_collection_inp_filter_topic = filter_out_topic
+    data_collection_inp_control_topic = control_out_topic
 
 
     ### Create launch description, use execute process to run terminal commands
@@ -182,6 +191,31 @@ def generate_launch_description():
         output='screen'
     )
 
+    # Launch the Data Collection Node
+    data_collection_node_launch = ExecuteProcess(
+        cmd = [
+            'ros2','run',
+            tb3_nodes_pkg,
+            'data_collection_node',
+
+            # User specified data collection filepath
+            data_collection_filepath,
+
+            # User specified filter, and controller
+            filter_node_config,
+            controller_script_filepath,
+            control_function_name,
+
+            # User specified topics
+            data_collection_inp_timekeeper_topic,
+            data_collection_inp_encoder_topic,
+            data_collection_inp_cost_topic,
+            data_collection_inp_filter_topic,
+            data_collection_inp_control_topic,
+        ],
+        output='screen'
+    )
+
     # Create and return launch description object
     return LaunchDescription(
         [
@@ -189,7 +223,8 @@ def generate_launch_description():
             encoder_node_launch,
             microphone_node_launch,
             rotate_frame_node_launch,
-            # filter_node_launch,
-            # controller_node_launch,
+            filter_node_launch,
+            controller_node_launch,
+            data_collection_node_launch,
         ]
     )
