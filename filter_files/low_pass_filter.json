@@ -1,0 +1,5 @@
+{
+    "LowPassFilter":{
+        "omega_l": 2.0
+    }
+}

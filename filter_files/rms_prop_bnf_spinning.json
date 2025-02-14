@@ -1,21 +1,12 @@
 {
     "CascadeFilter":[
         {
-            "FunctionFilter":
-            {
-                "function": "-1*y",
-                "symbols": "y",
-                "idim": 1,
-                "odim": 1
-            }
-        },
-        {
             "ParallelFilter":[
                 {
                     "CascadeFilter":[
                         {
                             "FunctionFilter":{
-                                "function": "u[0]",
+                                "function": "-1*u[0]",
                                 "idim": 1,
                                 "odim": 1
                             }
