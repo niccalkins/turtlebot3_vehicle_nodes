@@ -55,7 +55,6 @@ class DataCollection(Node):
         # These parameters get printed into a comments file for reference
         parser.add_argument('filter_filepath', type=str, help=filter_filepath_msg)
         parser.add_argument('controller_filepath', type=str, help=controller_filepath_msg)
-        parser.add_argument('control_function_name', type=str, help=control_function_name_msg)
         # These arguments tell this node what topics to collect data from
         parser.add_argument('input_timekeeper_topic', type=str, help=inp_timekeeper_topic_msg)
         parser.add_argument('input_encoder_topic', type=str, help=inp_encoder_topic_msg)
@@ -66,18 +65,12 @@ class DataCollection(Node):
 
         # Initialize the time variable
         self.current_time = 0
-        # Save the cost function string
-        self.cost_function = args.cost_function
         # Save the filter used as a string
         with open(args.filter_filepath,'r',encoding='utf-8') as file:
             self.filter_str = file.read()
         # Save the controller used as a string
-        # Parse custom controller input, get the control function used
-        # Parse that configuration to return the control function
-        self.controller_str = parse_config(
-            args.controller_filepath, 
-            args.control_function_name
-        )
+        with open(args.controller_filepath,'r',encoding='utf-8') as file:
+            self.controller_str = file.read()
 
         # Create a subscriber to the input timekeeper topic
         self.timekeeper_subscriber = self.create_subscription(
@@ -239,40 +232,6 @@ class DataCollection(Node):
                 data.insert(0,self.current_time)
                 # Write the data to the file
                 log.writerow(data)
-
-def parse_config(controller_file, function_name):
-    """This function parses a dictionary where the controller is specified.
-
-    This function will read the file at the specified filepath. It searches
-    for the specified function, then returns the function text as a string.
-    """
-
-    # Get the filepath to the controller script
-    filepath = controller_file
-    # Get the script name from the filepath
-    script_name = filepath.split("/")[-1]
-    # Remove the tag at the end of the script name
-    script_name = script_name.split(".")[0]
-    # Get the name of the function to look for in that file
-    funct_name = function_name
-
-    # Open the script at the filepath
-    with open(filepath, mode='r', encoding='utf-8') as file:
-        # Read the file
-        file_text = file.read()
-        # Split the string of text up by defined methods
-        split_text = file_text.split("def ")
-        # Loop through the split strings
-        for entry in enumerate(split_text):
-            # Get the text for this segment
-            text = entry[1]
-            # If the first part of this string matches the
-            # name of the function we are using
-            if text[:len(funct_name)] == funct_name:
-                # Collect the control function written as a string
-                control_function_str = "def "+text
-
-    return control_function_str
 
 def main(args=None):
     """This will initialize and launch the data collection node."""
