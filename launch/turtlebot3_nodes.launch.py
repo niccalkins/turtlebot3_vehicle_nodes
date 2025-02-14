@@ -18,13 +18,13 @@ def generate_launch_description():
     # Entity name
     entity_name = 'tb3_6'
     # Set the publishing rate of the sensor
-    sensor_pub_rate = 10 # samples per second
+    sensor_pub_rate = 5 # samples per second
     # Selected spin type, either 'full' or 'bnf' for back and forth
     spin_type = 'bnf'
     # Selected initial angular position of the rotating sensor frame
     starting_angle = -90 # in degrees
     # Selected spin speed
-    spin_rpm = 20 # throttle setting
+    spin_rpm = 20 # speed in RPM
     # Selected spin envelope used if 'bnf' spin type is selected
     spin_envelope = [-90,90] # in degrees
     # Directory to save the test folders to
@@ -33,9 +33,8 @@ def generate_launch_description():
 
     # Initialize Configuration filepaths
     # pylint: disable=line-too-long
-    filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/controller_files/rms_prop.py'
-    controller_script_filepath = '/home/pi/turtlebot3_ws/src/ros_esc/ros_esc/controller_node/controller_files/rms_prop.py'
-    control_function_name = 'control_function'
+    filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/filter_files/rms_prop_bnf_spinning.json'
+    controller_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/controller_files/tb_directional_controller_config.json'
     # pylint: enable=line-too-long
 
 
@@ -105,10 +104,6 @@ def generate_launch_description():
             # User specified topics
             microphone_out_topic,
 
-            # Set the publishing rate
-            '--publish_rate',
-            str(sensor_pub_rate),
-
             # Uncomment the following to view data in terminal:
             # '--display'
         ],
@@ -160,7 +155,6 @@ def generate_launch_description():
             # data with the cost function data and input this into the filter
             '--encoder_data',
 
-
             # Uncomment the following to view data in terminal
             # '--display'
         ],
@@ -180,10 +174,8 @@ def generate_launch_description():
             control_inp_timekeeper_topic,
             control_out_topic,
 
-            # User input controller script filepath
-            controller_script_filepath,
-            # User input control function name
-            control_function_name,
+            # User input controller config filepath
+            controller_node_config,
 
             # Uncomment the following to view data in terminal:
             # '--display'
@@ -203,8 +195,7 @@ def generate_launch_description():
 
             # User specified filter, and controller
             filter_node_config,
-            controller_script_filepath,
-            control_function_name,
+            controller_node_config,
 
             # User specified topics
             data_collection_inp_timekeeper_topic,
