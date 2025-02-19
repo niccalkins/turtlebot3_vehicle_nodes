@@ -53,12 +53,15 @@ def generate_launch_description():
     # Microphone Node (1 output topic):
     microphone_out_topic = f'{entity_name}/microphone_chatter'
 
+    # Photoresistor Node (1 output topic):
+    photoresistor_out_topic = f'{entity_name}/photoresistor_chatter'
+
     # Rotate Frame Node (1 input topic, 1 output topic):
     rotate_frame_inp_enc_topic = encoder_out_topic
     rotate_frame_out_timekeeper_topic = f'{entity_name}/timekeeper_chatter'
 
     # Filter Node (3 input topics, 1 output topic):
-    filter_inp_cost_topic = microphone_out_topic
+    filter_inp_cost_topic = photoresistor_out_topic
     filter_inp_encoder_topic = encoder_out_topic
     filter_inp_timekeeper_topic = rotate_frame_out_timekeeper_topic
     filter_out_topic = f'{entity_name}/filter_chatter'
@@ -72,7 +75,7 @@ def generate_launch_description():
     # Data Collection Node (5 input topics):
     data_collection_inp_timekeeper_topic = rotate_frame_out_timekeeper_topic
     data_collection_inp_encoder_topic = encoder_out_topic
-    data_collection_inp_cost_topic = microphone_out_topic
+    data_collection_inp_cost_topic = photoresistor_out_topic
     data_collection_inp_filter_topic = filter_out_topic
     data_collection_inp_control_topic = control_out_topic
 
@@ -103,6 +106,22 @@ def generate_launch_description():
 
             # User specified topics
             microphone_out_topic,
+
+            # Uncomment the following to view data in terminal:
+            # '--display'
+        ],
+        output='screen'
+    )
+
+    # Launch the Photoresistor Node
+    photoresistor_node_launch = ExecuteProcess(
+        cmd=[
+            'ros2','run',
+            tb3_nodes_pkg,
+            'photoresistor_node',
+
+            # User specified topics
+            photoresistor_out_topic,
 
             # Uncomment the following to view data in terminal:
             # '--display'
@@ -212,10 +231,11 @@ def generate_launch_description():
         [
             # Launch our nodes
             encoder_node_launch,
-            microphone_node_launch,
+            # microphone_node_launch,
+            photoresistor_node_launch,
             rotate_frame_node_launch,
             filter_node_launch,
             controller_node_launch,
-            data_collection_node_launch,
+            # data_collection_node_launch,
         ]
     )
