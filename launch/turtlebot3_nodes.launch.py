@@ -17,8 +17,6 @@ def generate_launch_description():
     ### Initialize Variables
     # Entity name
     entity_name = 'tb3_6'
-    # Set the publishing rate of the sensor
-    sensor_pub_rate = 5 # samples per second
     # Selected spin type, either 'full' or 'bnf' for back and forth
     spin_type = 'bnf'
     # Selected initial angular position of the rotating sensor frame
@@ -28,13 +26,13 @@ def generate_launch_description():
     # Selected spin envelope used if 'bnf' spin type is selected
     spin_envelope = [-90,90] # in degrees
     # Directory to save the test folders to
-    data_collection_filepath = '/home/pi/turtlebot_rotating_mic_tests'
+    data_collection_filepath = '~/turtlebot_rotating_mic_tests'
 
 
     # Initialize Configuration filepaths
     # pylint: disable=line-too-long
-    filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/filter_files/rms_prop_bnf_spinning.json'
-    controller_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/controller_files/tb_directional_controller_config.json'
+    filter_node_config = '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/filter_files/rms_prop_bnf_spinning.json'
+    controller_node_config = '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/controller_files/tb_directional_controller_config.json'
     # pylint: enable=line-too-long
 
 
