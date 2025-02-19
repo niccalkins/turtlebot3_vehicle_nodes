@@ -22,9 +22,14 @@ Parallax Feedback 360 Servo motor, then publishing the angular position.
 
 The microphone node is responsible for converting sampled data from a 
 Bruel & Kjaer 20kHz Precision Array Type 4958 Microphone connected to
-a MCC 172 Daqhat. The node reads the data from the daqhat buffer then 
-converts to a decibel readings. These decibel readings are considered
-"cost values" in an experiment.
+a MCC 172 Daqhat. The node relays data from a data collection board,
+publishing cost values using ROS communication.
+
+## Photoresistor Readings:
+
+The photoresistor node is responsible for collecting voltage data from
+a circuit containing a photoresistor sensor. The node relays data from
+a data collection board, publishing cost values using ROS communication.
 
 ## Data Collection:
 

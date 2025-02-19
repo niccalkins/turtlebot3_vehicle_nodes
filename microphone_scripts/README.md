@@ -64,15 +64,8 @@ the [data analysis functions script](/microphone_scripts/data_analysis_functions
 and the [setup file](/microphone_scripts/setup.py) are needed to make a
 mic_scan executable on that RPi. Please download those two files into a
 folder called microphone_scripts under the ~ directory on the RPi. Then
-use one of the following methods to create the mic_scan executable:
+use the following commands to create the mic_scan executable:
 
-Method 1:
-```
-cd ~
-pip install -e ~/microphone_scripts
-```
-
-Method 2:
 ```
 cd ~/microphone_scripts
 sudo chmod +x mic_scan_script.py
@@ -111,12 +104,6 @@ Please note that a command similar to this must be run on the data collection RP
 after the executable has been installed. This must be run prior to starting an
 experiment. One can stop this process simply by pressing ctrl + c.
 
-Method 1:
-```
-mic_scan {filepath_to_script}/data_analysis_functions.py {analysis_function} --omega_l {float} --publish_hz {float} --display
-```
-
-Method 2:
 ```
 cd ~/microphone_scripts
 ./mic_scan_script.py {filepath_to_script}/data_analysis_functions.py {analysis_function} --omega_l {float} --publish_hz {float} --display
