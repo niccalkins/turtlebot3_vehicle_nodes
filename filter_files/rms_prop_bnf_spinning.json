@@ -6,7 +6,7 @@
                     "CascadeFilter":[
                         {
                             "FunctionFilter":{
-                                "function": "-1*u[0]",
+                                "function": "u[0]",
                                 "idim": 1,
                                 "odim": 1
                             }
