@@ -8,7 +8,7 @@ class LowPassFilter {
   public:
     LowPassFilter(float omega_l){
       // This is the constructor of the class
-      this->omega_l = omega_l; // Tilter parameter
+      this->omega_l = omega_l; // Filter parameter
     }
   
     float differential_equation(float z, float y){
@@ -60,11 +60,11 @@ void loop() {
     // Calculate the difference in timestamps
     dt = current_timestamp - prev_timestamp;
     // Filter the resistance value
-    output = filter_obj.filter_output(z, voltage);
+    output = filter_obj.filter_output(z, resistance);
     // Update the filter state
-    z = z + filter_obj.differential_equation(z, voltage) * dt;
+    z = z + filter_obj.differential_equation(z, resistance) * dt;
     // Publish the output over serial connection
-    Serial.println(-1*voltage, 4);
+    Serial.println(resistance, 4);
   }
 
   // Update the previous timestamp
