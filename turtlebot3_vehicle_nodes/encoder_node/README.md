@@ -25,9 +25,13 @@ can be calculated with the following equation.
 
 ## ROS Communication:
 
+Input Topic Subscriptions:
+
+- Input Timekeeper Topic: Used to collect Timekeeper messages which contain timekeeping information to reference.
+
 Output Topic Publishing:
 
-- Output Topic: The node publishes Float64 messages which contain angular position readings in radians.
+- Output Topic: The node publishes StampedFloat64 messages which contain angular position readings in radians.
 
 ## Example of Launching This Node:
 
@@ -35,5 +39,5 @@ Output Topic Publishing:
 cd ~/turtlebot3_ws
 colcon build --packages-select turtlebot3_vehicle_nodes
 source install/setup.bash
-ros2 run turtlebot3_vehicle_nodes encoder_node {output_topic} {desired_publishing_rate} --display
+ros2 run turtlebot3_vehicle_nodes encoder_node {input_timekeeper_topic} {output_topic} --publish_rate {desired_publishing_rate} --display
 ```

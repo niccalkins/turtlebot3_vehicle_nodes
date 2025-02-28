@@ -38,7 +38,7 @@ def main():
     ]
 
     # Set override to true if you want to override figures already created in a test folder
-    override = False
+    override = True
 
     # Specify the directory where the test data folders are saved
     directory = '/home/pi/turtlebot_rotating_mic_tests'
@@ -224,7 +224,7 @@ def plot_filter_vs_time(plot_style, tstamps, filter_data, filepath):
         ax.tick_params(axis='both', which='major', labelsize=tick_size)
         # Set the axes limits
         ax.set_xlim([0,tstamps[-1]])
-        ax.set_ylim([min(filter_value),max(filter_value)])
+        ax.set_ylim([-1, 1])
         # Set the axes labels
         ax.set_xlabel("Time (sec)", fontsize=axis_label_size, fontname=fonttype)
         ax.set_ylabel(f"Filter Output Value {i}", fontsize=axis_label_size, fontname=fonttype)
@@ -261,7 +261,7 @@ def plot_control_vs_time(plot_style, tstamps, control_data, filepath):
     ax.tick_params(axis='both', which='major', labelsize=tick_size)
     # Set the axes limits
     ax.set_xlim([0,tstamps[-1]])
-    ax.set_ylim([min(vx_cmd),max(vx_cmd)])
+    ax.set_ylim([-1, 1])
     # Set the axes labels
     ax.set_xlabel("Time (sec)", fontsize=axis_label_size, fontname=fonttype)
     ax.set_ylabel("Forward Velocity (m/s)", fontsize=axis_label_size, fontname=fonttype)
@@ -284,7 +284,7 @@ def plot_control_vs_time(plot_style, tstamps, control_data, filepath):
     ax.tick_params(axis='both', which='major', labelsize=tick_size)
     # Set the axes limits
     ax.set_xlim([0,tstamps[-1]])
-    ax.set_ylim([min(wz_cmd),max(wz_cmd)])
+    ax.set_ylim([-1, 1])
     # Set the axes labels
     ax.set_xlabel("Time (sec)", fontsize=axis_label_size, fontname=fonttype)
     ax.set_ylabel("Angular Velocity (rad/s)", fontsize=axis_label_size, fontname=fonttype)

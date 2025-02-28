@@ -6,12 +6,13 @@ This node will establish the serial connection, read the mic data as
 it comes in, then relay that data using a user defined ROS topic.
 """
 
+import time
 import serial
 import struct
 import argparse
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import Float64MultiArray
+from ros_esc_interfaces.msg import Timekeeper, StampedFloat64MultiArray
 
 class MicrophoneNode(Node):
     """This node publishes microphone data it receives from a serial connection."""
@@ -28,8 +29,12 @@ class MicrophoneNode(Node):
             "responsible for running the ROS nodes. Upon execution, this node ",
             "reads microphone data it gets from the serial connection, and relays ",
             "it using ROS communication. The user must specify an output topic to ",
-            "publish the data to. Note that this node publishes Float64MultiArray ",
+            "publish the data to. Note that this node publishes StampedFloat64MultiArray ",
             "messages to the output topic."
+        ])
+        inp_timekeeper_topic_msg = "\n".join([
+            "Please enter the input timekeeper topic to collect timekeeping info from, ",
+            "e.g. '/timekeeper_chatter'."
         ])
         out_topic_msg = "\n".join([
             "Please enter the output topic you want this node to publish to, ",
@@ -40,28 +45,43 @@ class MicrophoneNode(Node):
             "No data is printed to terminal by default."
         ])
         parser = argparse.ArgumentParser(description=description_msg)
+        parser.add_argument('input_timekeeping_topic', type=str, help=inp_timekeeper_topic_msg)
         parser.add_argument('output_topic', type=str, help=out_topic_msg)
         parser.add_argument('--display', action=argparse.BooleanOptionalAction,
                              default=False, help=display_msg, dest="display")
         args = parser.parse_args()
 
+        # Initialize variables
+        self.start_time = None
         # Initialize the serial object
         self.ser = serial.Serial('/dev/ttyS0', 115200, timeout=5)
 
+        # Create a subscriber to the timekeeping topic
+        # This will tell give timekeeping information to reference
+        self.timekeeping_subscriber = self.create_subscription(
+            Timekeeper, args.input_timekeeping_topic, self.timekeeping_callback, 10
+        )
+
         # Create a publisher that publishes the microphone data
         self.microphone_publisher = self.create_publisher(
-            Float64MultiArray, args.output_topic, 100
+            StampedFloat64MultiArray, args.output_topic, 100
         )
 
         # Create a subscriber to the output topic
         # This will print out the data we're publishing in the terminal
         if args.display:
             self.microphone_subscriber = self.create_subscription(
-                Float64MultiArray, args.output_topic, self.print_data, 10
+                StampedFloat64MultiArray, args.output_topic, self.print_data, 10
             )
         
         # Gather the serial data
         self.gather_serial_data()
+
+    def timekeeping_callback(self, msg: Timekeeper):
+        """This function collects the timekeeper information to reference."""
+
+        # Collect the start time of the experiment to reference
+        self.start_time = msg.start_time
 
     def gather_serial_data(self):
         """This gathers data from the serial connection."""
@@ -81,13 +101,26 @@ class MicrophoneNode(Node):
     def publish_reading(self):
         """This publishes the microphone data with ROS communication."""
 
-        # Create the message
-        msg = Float64MultiArray()
-        msg.data = [self.output]
-        # Publish the message to the mic_chatter topic
-        self.microphone_publisher.publish(msg)
+        # Ensure we have a start time to reference
+        if self.start_time is not None:
+            # Create the message
+            msg = StampedFloat64MultiArray()
+            # Add the header
+            msg.header = "Microphone Cost Value"
+            # Add the data
+            msg.data = [self.output]
 
-    def print_data(self,msg=Float64MultiArray):
+            # Get the current time
+            current_time = time.time()
+            # Subtract the start time to get the experiment time
+            experiment_time = current_time - self.start_time
+            # Add this timestamp to the message
+            msg.timestamp = experiment_time
+
+            # Publish the message to the output topic
+            self.microphone_publisher.publish(msg)
+
+    def print_data(self,msg=StampedFloat64MultiArray):
         """This function subscribes to the data this node is publishing and prints to terminal."""
 
         self.get_logger().info("Microphone Reading: "+str(msg.data))
@@ -97,7 +130,7 @@ def main(args=None):
 
     # Initialize ros2 communications
     rclpy.init(args=args)
-    # Create a node, give it our configured hat object
+    # Create a node
     node = MicrophoneNode()
 
     try:
