@@ -17,22 +17,19 @@ def generate_launch_description():
     ### Initialize Variables
     # Entity name
     entity_name = 'tb3_6'
-    # Selected spin type, either 'full' or 'bnf' for back and forth
-    spin_type = 'bnf'
-    # Selected initial angular position of the rotating sensor frame
-    starting_angle = -90 # in degrees
-    # Selected spin speed
-    spin_rpm = 20 # speed in RPM
-    # Selected spin envelope used if 'bnf' spin type is selected
-    spin_envelope = [-90,90] # in degrees
-    # Directory to save the test folders to
-    data_collection_filepath = '~/turtlebot_rotating_mic_tests'
+    # Set the encoder publishing rate
+    encoder_publish_rate = 20
+    # Set the initial position of the rotating frame in degrees
+    rotating_frame_initial_angular_position = -90.0
 
+    # Directory to save the test folders to
+    data_collection_filepath = '/home/pi/turtlebot_rotating_mic_tests'
 
     # Initialize Configuration filepaths
     # pylint: disable=line-too-long
-    filter_node_config = '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/filter_files/rms_prop_bnf_spinning.json'
-    controller_node_config = '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/controller_files/tb_directional_controller_config.json'
+    rotate_frame_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/rotate_frame_config_files/'
+    filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/filter_files/tb_directional_filter_bnf_spinning.json'
+    controller_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/controller_config_files/tb_directional_controller.json'
     # pylint: enable=line-too-long
 
 
@@ -45,37 +42,44 @@ def generate_launch_description():
     # what topic to subscribe to for input data, and what topic to publish
     # to to make output data avaliable.
 
-    # Encoder Node (1 output topic):
+    # Timekeeper topic name
+    timekeeper_topic = f'{entity_name}/timekeeper_chatter'
+
+    # Encoder Node (1 input topic, 1 output topic):
+    encoder_inp_timekeeper_topic = timekeeper_topic
     encoder_out_topic = f'{entity_name}/encoder_chatter'
-
-    # Microphone Node (1 output topic):
-    microphone_out_topic = f'{entity_name}/microphone_chatter'
-
-    # Photoresistor Node (1 output topic):
-    photoresistor_out_topic = f'{entity_name}/photoresistor_chatter'
 
     # Rotate Frame Node (1 input topic, 1 output topic):
     rotate_frame_inp_enc_topic = encoder_out_topic
-    rotate_frame_out_timekeeper_topic = f'{entity_name}/timekeeper_chatter'
+    rotate_frame_out_timekeeper_topic = timekeeper_topic
+
+    # Microphone Node (1 input topic, 1 output topic):
+    microphone_inp_timekeeper_topic = timekeeper_topic
+    microphone_out_topic = f'{entity_name}/microphone_chatter'
+
+    # Photoresistor Node (1 input topic, 1 output topic):
+    photoresistor_inp_timekeeper_topic = timekeeper_topic
+    photoresistor_out_topic = f'{entity_name}/photoresistor_chatter'
 
     # Filter Node (3 input topics, 1 output topic):
     filter_inp_cost_topic = photoresistor_out_topic
     filter_inp_encoder_topic = encoder_out_topic
-    filter_inp_timekeeper_topic = rotate_frame_out_timekeeper_topic
+    filter_inp_timekeeper_topic = timekeeper_topic
     filter_out_topic = f'{entity_name}/filter_chatter'
 
-    # Controller Node (3 input topics, 1 output topic):
+    # Controller Node (3 input topics, 2 output topics):
     control_inp_value_topic = filter_out_topic
     control_inp_state_topic = '/odom'
-    control_inp_timekeeper_topic = rotate_frame_out_timekeeper_topic
-    control_out_topic = '/cmd_vel'
+    control_inp_timekeeper_topic = timekeeper_topic
+    control_out_control_topic = f'{entity_name}/control_value_chatter'
+    control_out_twist_topic = '/cmd_vel'
 
     # Data Collection Node (5 input topics):
-    data_collection_inp_timekeeper_topic = rotate_frame_out_timekeeper_topic
+    data_collection_inp_timekeeper_topic = timekeeper_topic
     data_collection_inp_encoder_topic = encoder_out_topic
     data_collection_inp_cost_topic = photoresistor_out_topic
     data_collection_inp_filter_topic = filter_out_topic
-    data_collection_inp_control_topic = control_out_topic
+    data_collection_inp_control_topic = control_out_control_topic
 
 
     ### Create launch description, use execute process to run terminal commands
@@ -87,39 +91,12 @@ def generate_launch_description():
             'encoder_node',
 
             # User specified topics
+            encoder_inp_timekeeper_topic,
             encoder_out_topic,
 
-            # Uncomment the following to view data in terminal:
-            # '--display'
-        ],
-        output='screen'
-    )
-
-    # Launch the Microphone Node
-    microphone_node_launch = ExecuteProcess(
-        cmd=[
-            'ros2','run',
-            tb3_nodes_pkg,
-            'microphone_node',
-
-            # User specified topics
-            microphone_out_topic,
-
-            # Uncomment the following to view data in terminal:
-            # '--display'
-        ],
-        output='screen'
-    )
-
-    # Launch the Photoresistor Node
-    photoresistor_node_launch = ExecuteProcess(
-        cmd=[
-            'ros2','run',
-            tb3_nodes_pkg,
-            'photoresistor_node',
-
-            # User specified topics
-            photoresistor_out_topic,
+            # Uncomment the following to set the publish rate of the encoder:
+            '--publish_rate',
+            encoder_publish_rate,
 
             # Uncomment the following to view data in terminal:
             # '--display'
@@ -138,15 +115,46 @@ def generate_launch_description():
             rotate_frame_inp_enc_topic,
             rotate_frame_out_timekeeper_topic,
 
-            # User input options
-            spin_type,
-            '--starting_position',
-            str(starting_angle),
-            '--speed',
-            str(spin_rpm),
-            '--envelope',
-            str(spin_envelope[0]),
-            str(spin_envelope[1]),
+            # User input rotate frame config filepath
+            rotate_frame_node_config,
+
+            # Set the starting position of the rotating frame
+            "--starting_position",
+            rotating_frame_initial_angular_position,
+        ],
+        output='screen'
+    )
+
+    # Launch the Microphone Node
+    microphone_node_launch = ExecuteProcess(
+        cmd=[
+            'ros2','run',
+            tb3_nodes_pkg,
+            'microphone_node',
+
+            # User specified topics
+            microphone_inp_timekeeper_topic,
+            microphone_out_topic,
+
+            # Uncomment the following to view data in terminal:
+            # '--display'
+        ],
+        output='screen'
+    )
+
+    # Launch the Photoresistor Node
+    photoresistor_node_launch = ExecuteProcess(
+        cmd=[
+            'ros2','run',
+            tb3_nodes_pkg,
+            'photoresistor_node',
+
+            # User specified topics
+            photoresistor_inp_timekeeper_topic,
+            photoresistor_out_topic,
+
+            # Uncomment the following to view data in terminal:
+            # '--display'
         ],
         output='screen'
     )
@@ -189,7 +197,8 @@ def generate_launch_description():
             control_inp_value_topic,
             control_inp_state_topic,
             control_inp_timekeeper_topic,
-            control_out_topic,
+            control_out_control_topic,
+            control_out_twist_topic,
 
             # User input controller config filepath
             controller_node_config,
@@ -211,6 +220,7 @@ def generate_launch_description():
             data_collection_filepath,
 
             # User specified filter, and controller
+            rotate_frame_node_config,
             filter_node_config,
             controller_node_config,
 
@@ -229,11 +239,11 @@ def generate_launch_description():
         [
             # Launch our nodes
             encoder_node_launch,
+            rotate_frame_node_launch,
             # microphone_node_launch,
             photoresistor_node_launch,
-            rotate_frame_node_launch,
             filter_node_launch,
             controller_node_launch,
-            # data_collection_node_launch,
+            data_collection_node_launch,
         ]
     )
