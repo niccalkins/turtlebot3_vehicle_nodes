@@ -1,9 +1,0 @@
-{
-    "FunctionFilter":
-    {
-        "function": "-1*y",
-        "symbols": "y",
-        "idim": 1,
-        "odim": 1
-    }
-}
