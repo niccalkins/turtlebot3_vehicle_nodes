@@ -3,14 +3,13 @@
 This node is used with a Parallax Feedback 360 Servo motor mounted
 atop a Turtlebot 3 with a rotating sensor frame. This node is responsible 
 for controlling the spin of the rotating sensor frame. The user has the freedom 
-to alter the parameters of the rotating sensor frame's spinning. The user 
-can input a speed in RPM, a spin type, and an envelope to spin within if 
-the back and forth spin type is selected.
+to alter the parameters of the rotating sensor frame's spinning in a config file.
+This config file should describe the velocity of the rotating frame as it spins
+above the vehicle.
 
 Note the instant the frame starts to spin is considered the "start time" of an experiment. 
-This node records that start time and then publishes the difference between the current 
-time and the starting time just like a stopwatch. This node publishes this timekeeping information 
-which is used to correlate with any time dependent filters, controllers, or cost functions.
+This node records that start time and then publishes this in Timekeeper messages to other ROS nodes.
+This Timekeeper message is used to correlate with any other time dependent ROS nodes.
 
 The product page for the Parallax servo motor is given below.
 
@@ -33,11 +32,11 @@ following chart.
 
 Input Topic Subscriptions:
 
-- Input Encoder Topic: Used to collect Float64 messages which contain the angular position of the rotating sensor frame.
+- Input Encoder Topic: Used to collect StampedFloat64 messages which contain the angular position of the rotating sensor frame.
 
 Output Topic Publishing:
 
-- Output Topic: The node publishes Float64 messages which contain timekeeping information.
+- Output Topic: The node publishes Timekeeper messages which contain timekeeping information.
 
 ## Example of Launching This Node:
 
@@ -45,5 +44,5 @@ Output Topic Publishing:
 cd ~/turtlebot3_ws
 colcon build --packages-select turtlebot3_vehicle_nodes
 source install/setup.bash
-ros2 run turtlebot3_vehicle_nodes rotate_frame_node {input_encoder_topic} {output_timekeeper_topic} {spin_type} --starting_position -90.0 --speed {input_rpm} --envelope {limit_angle_1} {limit_angle_2} --display
+ros2 run turtlebot3_vehicle_nodes rotate_frame_node {input_encoder_topic} {output_timekeeper_topic} {rotate_frame_config} --display
 ```

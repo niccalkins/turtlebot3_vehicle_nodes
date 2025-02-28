@@ -20,6 +20,7 @@ and forth spin type is selected. Note these are all accomplished with
 optional command line arguments.
 """
 
+import json
 import sys
 sys.path.append("/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes")
 import argparse
@@ -28,8 +29,9 @@ import numpy as np
 import rclpy
 from rclpy.node import Node
 import pigpio
-from std_msgs.msg import Float64, Float64MultiArray
 from parallax_360_servo_communication import write_pwm
+from ros_esc_interfaces.msg import Timekeeper, StampedFloat64
+from ros_esc.config_parsing import parse_object_config
 
 class RotateFrame(Node):
     """This class enables the rotation of the sensor frame atop the turtlebot."""
@@ -43,8 +45,8 @@ class RotateFrame(Node):
         description_msg = "\n".join([
             "This node is used to control the velocity of the rotating sensor frames ",
             "attached to the Turtlebot. The user must specify one input topic to ",
-            "subscribe to. This node expects Float64 messages containing encoder ",
-            "information from that input topic. This node publishes Float64 messages ",
+            "subscribe to. This node expects StampedFloat64 messages containing encoder ",
+            "information from that input topic. This node publishes Timekeeper messages ",
             "containing the timekeeping information to a user specified output topic."
             ])
         input_enc_msg = "\n".join([
@@ -55,39 +57,33 @@ class RotateFrame(Node):
             "Please enter the output topic that to publish timekeeping information to, ",
             "e.g. '/timekeeper_chatter'."
         ])
-        spin_msg = "\n".join([
-            "Please input the type of spin you want to execute, input 'full' for a ",
-            "full 360 degree ccw rotation, or 'bnf' for spinning back and forth in ",
-            "a set envelope."
+        rot_frame_config = "\n".join([
+            "Please input the filepath to a rotate frame configuration file to use."
         ])
         start_position_msg = "\n".join([
             "Please input the initial angular position of the rotating sensor frame ",
             "in units of degrees. If no entry is given, the default position is zero ",
             "degrees."
         ])
-        speed_msg = "\n".join([
-            "Please input the speed you would like the frame to spin at in units RPM. If no ",
-            "entry is given, the default speed is 20 RPM."
-        ])
-        envelope_msg = "\n".join([
-            "Please input an envelope you would like the frame to spin inside in units ",
-            "of degrees. If no entry is given, the default envelope is [-90,90]. Note ",
-            "this envelope will only be used if the 'bnf' spin type is selected."
-        ])
         parser = argparse.ArgumentParser(description=description_msg)
         parser.add_argument('input_enc_topic', type=str, help=input_enc_msg)
         parser.add_argument('output_timekeeper_topic', type=str, help=output_timekeeper_msg)
-        parser.add_argument('spin_type', type=str, help=spin_msg)
+        parser.add_argument('config', type=str, help=rot_frame_config)
         parser.add_argument("--starting_position", type=float, help=start_position_msg,dest="start_pos")
-        parser.add_argument("--speed", type=float, help=speed_msg,dest="speed")
-        parser.add_argument("--envelope", nargs=2, type=float, help=envelope_msg,dest="envelope")
         args = parser.parse_args()
 
-        # Initialize the spin type based on user input, reject unknown entries
-        if args.spin_type not in ("bnf","full"):
-            raise Exception("Unknown spin type: "+args.spin_type)
-        # Set the spin type
-        self.spin_type = args.spin_type
+        # Open the json file
+        with open(args.config, encoding='utf-8') as file:
+            # Convert into a dictionary
+            config_dict = json.load(file)
+        # Loop through the entries in the config dict
+        for entry in config_dict:
+            # Get the velocity controller dictionary
+            velo_controller_dict = config_dict[entry]
+            # Parse the spin profile configuration
+            spin_profile_obj = parse_object_config(velo_controller_dict)
+            # Save the spin profile object
+            self.spin_profile = spin_profile_obj
 
         # Set the initial angular position
         if args.start_pos is not None:
@@ -96,32 +92,16 @@ class RotateFrame(Node):
         else:
             self.starting_angle = 0 # default in degrees/rads
 
-        # Set the speed in RPM
-        if args.speed is not None:
-            self.rpm = args.speed
-        else:
-            self.rpm = 20 # default
-
-        # Set the range of the spin envelope
-        if args.envelope is not None:
-            # Convert the input in degrees to radians
-            self.range = [x*np.pi/180 for x in args.envelope]
-        else:
-            self.range = [-np.pi/2,np.pi/2]
-
         # Initialize objects and variables
         self.ang_pos = None
         self.spin_dir = None
-        self.past_time = None
-        self.prev_ang_pos = None
-        self.current_time = None
         self.command = command
         self.pi_obj = pi_obj
 
         # Create a subscriber to the input encoder topic
         # This allows us to extract the rotating frame's angular positions
         self.encoder_subscriber = self.create_subscription(
-            Float64MultiArray, args.input_enc_topic, self.encoder_callback, 10
+            StampedFloat64, args.input_enc_topic, self.encoder_callback, 10
         )
 
         # Create a publisher to the output timekeeper topic
@@ -129,71 +109,18 @@ class RotateFrame(Node):
         # This is important because this helps correlate timings with any
         # time dependent cost functions, filters, or controllers
         self.timekeeper_publisher = self.create_publisher(
-            Float64, args.output_timekeeper_topic, 50
+            Timekeeper, args.output_timekeeper_topic, 50
         )
 
         # Define the rate we use to check if we're close to the desired angle
         ang_pos_rate = 20 # checks per second
         # Create a callback function that performs the checks
-        self.ang_pos_timer = self.create_timer(1/ang_pos_rate,self.check_ang_pos)
+        self.ang_pos_timer = self.create_timer(1/ang_pos_rate, self.set_init_position)
 
-    def start_spinning(self):
-        """This function is used to start spinning after initial setup.
-        
-        This function will run after the angular position of the rotating 
-        frame is moved to match the desired starting angle.
-        """
+    def set_init_position(self):
+        """This function is used to set the initial angular position of the rotating frame.
 
-        # If the spin type selected is back and forth
-        # we need to use encoder data to check if we're
-        # within the designated spin envelope
-        if self.spin_type == 'bnf':
-            # Define the rate we use to check if we're in the spin envelope
-            envel_rate = 20 # checks per second
-            # Create a callback function that performs the checks
-            self.envel_timer = self.create_timer(1/envel_rate,self.check_envelope)
-
-        # Define the rate we use to publish timekeeping information
-        timekeeper_rate = 20 # Units of Hz
-        # Get the start time to reference
-        self.start_time = time.time()
-        # Create a callback function to publish timekeeping information
-        self.timekeeper_timer = self.create_timer(
-            1/timekeeper_rate, self.publish_timekeeper_reading
-        )
-
-        # If spin dir is True, we're spinning counterclockwise
-        # If spin dir is False, we're spinning clockwise
-        # Initialize our spin direction
-        self.spin_dir = False
-        # Start spinning counterclockwise
-        self.spin_servo(self.rpm)
-
-    def spin_servo(self, speed):
-        """This function spins the servo motor at a set speed and direction.
-
-        Note the servo spins faster when it is going ccw, we scale the pwm
-        so that the motor spins cw and ccw at roughly the same speed."""
-
-        # To spin counterclockwise
-        if self.spin_dir:
-            self.command.set_speed(speed)
-        # To spin clockwise
-        else:
-            self.command.set_speed(-speed)
-
-    def stop_servo(self):
-        """This function immediately stops the motor."""
-
-        # Stop the motor
-        self.command.stop()
-        # Release pigpio resources
-        self.pi_obj.stop()
-
-    def check_ang_pos(self):
-        """This function is used to set the angular position of the rotating frame.
-
-        This will be used to reset the frame's angular position to before
+        This will be used to reset the frame's angular position to the desired location before
         beginning an experiment and tracking the time.
         """
 
@@ -248,51 +175,82 @@ class RotateFrame(Node):
                 # Pause briefly
                 time.sleep(10)
                 # Once we've set the starting position,
-                # we can start spinning like normal
-                self.start_spinning()
+                # we can start the experiment
 
-    def check_envelope(self):
-        """This function checks to make sure our current angular position is within our envelope.
+                # Define the rate we use to publish timekeeping information
+                timekeeper_rate = 20 # Units of Hz
+                # Get the start time to reference
+                self.start_time = time.time()
+                # Create a callback function to publish timekeeping information
+                self.timekeeper_timer = self.create_timer(
+                    1/timekeeper_rate, self.publish_timekeeper_reading
+                )
 
-        It commands the servo to spin the opposite direction if we're outside of the envelope.
+                # Run this continuously until keyboard interrupt
+                while True:
+                    # Use the spin profile object to spin the servo
+                    self.spin_servo()
+
+    def spin_servo(self):
+        """This function is used to start spinning after initial setup.
+        
+        This function will run after the angular position of the rotating 
+        frame is moved to match the desired starting angle. This function
+        uses the spin profile object to get a desired velocity as a function
+        of time, the angular position, and the current spin direction.
+        This desired velocity is turned into a command to send to the servo
+        motor.
         """
 
-        # Check if we have an encoder reading
-        if self.ang_pos is None:
-            pass
-        else:
-            # Check if we're outside of the range of the spin envelope
-            if self.ang_pos > self.range[1] and self.ang_pos < np.pi:
-                # Set direction to cw to return to envelope
-                self.spin_dir = False
-                # Spin the servo
-                self.spin_servo(self.rpm)
-            # Check if we're outside of the range of the spin envelope
-            elif self.ang_pos < (2*np.pi)+self.range[0] and self.ang_pos > np.pi:
-                # Set direction to ccw to return to envelope
-                self.spin_dir = True
-                # Spin the servo
-                self.spin_servo(self.rpm)
-            # If we're inside the range of the spin envelope, we don't have
-            # to change the direction or issue any new commands
-            else:
-                pass
+        # Get the current time
+        time = time.time()
+        # Subtract the reference start time from the current time
+        experiment_time = time - self.start_time
+        # Get the angular position
+        phi = self.ang_pos
+        # Get the spin direction
+        # If spin_dir is True, we're spinning counterclockwise
+        # If spin_dir is False, we're spinning clockwise
+        direction = self.spin_dir
 
-    def encoder_callback(self, msg: Float64MultiArray):
+        # Get the velocity to publish
+        speed = self.spin_profile.velocity_output(experiment_time, phi, direction)
+
+        # Send this velocity command to the servo
+        self.command.set_speed(speed)
+
+        # Update the spin direction knowing the speed value
+        if np.sign(speed) == 1:
+            # Positive sign denotes counterclockwise rotation
+            self.spin_dir = True
+        elif np.sign(speed) == -1:
+            # Negative sign denotes clockwise rotation
+            self.spin_dir = False
+
+    def stop_servo(self):
+        """This function immediately stops the motor."""
+
+        # Stop the motor
+        self.command.stop()
+        # Release pigpio resources
+        self.pi_obj.stop()
+
+    def encoder_callback(self, msg: StampedFloat64):
         """This function returns the arm's angular position from the input encoder topic."""
 
         # Note the encoder angles are in radians
-        self.ang_pos = msg.data[0]
+        self.ang_pos = msg.data
 
     def publish_timekeeper_reading(self):
-        """This function publishes our current test time."""
+        """This function publishes timekeeper information."""
 
-        # Get the time elapsed since the start
-        t_current = time.time() - self.start_time
         # Construct the message
-        msg = Float64()
-        msg.data = float(t_current)
-        # Publish the message to the output topic
+        msg = Timekeeper()
+        # Add the start time of the experiment
+        msg.start_time = self.start_time
+        # Add the timekeeping mode for a real life experiment
+        msg.mode = "real time"
+        # Publish the message
         self.timekeeper_publisher.publish(msg)
         
 def setup_pins():
