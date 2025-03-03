@@ -19,7 +19,7 @@ import argparse
 from datetime import datetime
 import rclpy
 from rclpy.node import Node
-from ros_esc_interfaces.msg import Timekeeper, StampedFloat64, StampedFloat64MultiArray
+from ros_esc_interfaces.msg import Timekeeper, StampedFloat64MultiArray
 from ros_esc.config_parsing import parse_object_into_str
 
 class DataCollection(Node):
@@ -142,7 +142,7 @@ class DataCollection(Node):
 
         # Create a subscriber to the input encoder topic
         self.encoder_subscriber = self.create_subscription(
-            StampedFloat64, args.input_encoder_topic, self.encoder_callback, 10
+            StampedFloat64MultiArray, args.input_encoder_topic, self.encoder_callback, 10
         )
 
         # Create a subscriber to the input cost value topic
@@ -187,18 +187,15 @@ class DataCollection(Node):
         else:
             pass
 
-    def encoder_callback(self, msg=StampedFloat64):
+    def encoder_callback(self, msg=StampedFloat64MultiArray):
         """This function collects the encoder information."""
 
-        # Get the encoder timestamp if it exists
-        encoder_tstamp = msg.timestamp
+        # Get the encoder timestamp
+        encoder_tstamp = [msg.timestamp]
         # Get the encoder reading
-        encoder_value = msg.data
-        # If the timestamp exists, add the two lists together
-        if encoder_tstamp is not None:
-            data = [encoder_tstamp] + encoder_value
-        else:
-            data = encoder_value
+        encoder_value = [msg.data[0]]
+        # Add the two lists together
+        data = encoder_tstamp + encoder_value
         # Append the csv file
         append_csv_file(self.encoder_filepath, data)
 
@@ -219,7 +216,7 @@ class DataCollection(Node):
         # Append the csv file with this data
         append_csv_file(self.cost_filepath, data)
 
-    def filter_callback(self,msg=StampedFloat64MultiArray):
+    def filter_callback(self, msg=StampedFloat64MultiArray):
         """This function collects the filter value information and writes to a csv file.
 
         The filter value is an array of variable length.

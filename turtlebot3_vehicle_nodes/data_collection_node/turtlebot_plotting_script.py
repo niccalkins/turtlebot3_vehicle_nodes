@@ -38,7 +38,7 @@ def main():
     ]
 
     # Set override to true if you want to override figures already created in a test folder
-    override = True
+    override = False
 
     # Specify the directory where the test data folders are saved
     directory = '/home/pi/turtlebot_rotating_mic_tests'
@@ -183,7 +183,7 @@ def plot_cost_vs_time(plot_style, tstamps, cost_data, filepath):
     ax.tick_params(axis='both', which='major', labelsize=tick_size)
     # Set the axes limits
     ax.set_xlim([0,tstamps[-1]])
-    ax.set_ylim([0,max_cost])
+    # ax.set_ylim([0,max_cost])
     # Set the axes labels
     ax.set_xlabel("Time (sec)", fontsize=axis_label_size, fontname=fonttype)
     ax.set_ylabel("Cost Value", fontsize=axis_label_size, fontname=fonttype)
@@ -224,10 +224,10 @@ def plot_filter_vs_time(plot_style, tstamps, filter_data, filepath):
         ax.tick_params(axis='both', which='major', labelsize=tick_size)
         # Set the axes limits
         ax.set_xlim([0,tstamps[-1]])
-        ax.set_ylim([-1, 1])
+        ax.set_ylim([-10, 10])
         # Set the axes labels
         ax.set_xlabel("Time (sec)", fontsize=axis_label_size, fontname=fonttype)
-        ax.set_ylabel(f"Filter Output Value {i}", fontsize=axis_label_size, fontname=fonttype)
+        ax.set_ylabel(f"Filter Output Value {i+1}", fontsize=axis_label_size, fontname=fonttype)
         ax.grid(True)
 
         # Save the figure to the designated filepath

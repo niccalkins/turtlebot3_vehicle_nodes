@@ -27,7 +27,7 @@ def generate_launch_description():
 
     # Initialize Configuration filepaths
     # pylint: disable=line-too-long
-    rotate_frame_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/rotate_frame_config_files/'
+    rotate_frame_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/rotate_frame_config_files/turtlebot_bnf_rotation.json'
     filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/filter_files/tb_directional_filter_bnf_spinning.json'
     controller_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/controller_config_files/tb_directional_controller.json'
     # pylint: enable=line-too-long
@@ -96,7 +96,7 @@ def generate_launch_description():
 
             # Uncomment the following to set the publish rate of the encoder:
             '--publish_rate',
-            encoder_publish_rate,
+            str(encoder_publish_rate),
 
             # Uncomment the following to view data in terminal:
             # '--display'
@@ -120,7 +120,7 @@ def generate_launch_description():
 
             # Set the starting position of the rotating frame
             "--starting_position",
-            rotating_frame_initial_angular_position,
+            str(rotating_frame_initial_angular_position),
         ],
         output='screen'
     )

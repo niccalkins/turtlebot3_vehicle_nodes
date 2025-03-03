@@ -17,7 +17,7 @@ import rclpy
 from rclpy.node import Node
 import pigpio
 import numpy as np
-from ros_esc_interfaces.msg import Timekeeper, StampedFloat64
+from ros_esc_interfaces.msg import Timekeeper, StampedFloat64MultiArray
 from parallax_360_servo_communication import read_pwm
 
 class EncoderNode(Node):
@@ -79,7 +79,7 @@ class EncoderNode(Node):
         # Create a publisher to the output topic
         # This will publish the angular position of the rotating frame
         self.encoder_publisher = self.create_publisher(
-            StampedFloat64, args.output_topic, 10
+            StampedFloat64MultiArray, args.output_topic, 10
         )
 
         # Create a callback function to publish encoder readings
@@ -89,7 +89,7 @@ class EncoderNode(Node):
         # This will print out the data we're publishing in the terminal
         if args.display:
             self.encoder_subscriber = self.create_subscription(
-                StampedFloat64, args.output_topic, self.print_data, 10
+                StampedFloat64MultiArray, args.output_topic, self.print_data, 10
             )
 
     def timekeeping_callback(self, msg: Timekeeper):
@@ -115,11 +115,11 @@ class EncoderNode(Node):
             pass
         else:
             # Publish this reading with ros2 communications
-            ros_msg = StampedFloat64()
+            ros_msg = StampedFloat64MultiArray()
             # Add the header
             ros_msg.header = "Encoder Reading"
             # Convert degrees to radians, add the data
-            ros_msg.data = [angle/180*np.pi]
+            ros_msg.data = [float(angle/180*np.pi)]
 
             # If we have a timestamp, publish with a timestamp
             if self.start_time is not None:
@@ -133,7 +133,7 @@ class EncoderNode(Node):
             # Publish the message
             self.encoder_publisher.publish(msg=ros_msg)
 
-    def print_data(self, msg=StampedFloat64):
+    def print_data(self, msg=StampedFloat64MultiArray):
         """This function subscribes to the data this node is publishing and prints to terminal."""
 
         self.get_logger().info("Encoder Reading: "+str(msg.data)+" radians")

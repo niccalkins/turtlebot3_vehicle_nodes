@@ -9,6 +9,7 @@ it comes in, then relay that data using a user defined ROS topic.
 import time
 import serial
 import argparse
+import threading
 import rclpy
 from rclpy.node import Node
 from ros_esc_interfaces.msg import Timekeeper, StampedFloat64MultiArray
@@ -70,7 +71,10 @@ class PhotoresistorNode(Node):
             )
         
         # Gather the serial data
-        self.gather_serial_data()
+        # Create a thread, targeting gather_serial_data
+        serial_data_thread = threading.Thread(target=self.gather_serial_data, args=())
+        # Start the thread
+        serial_data_thread.start()
 
     def timekeeping_callback(self, msg: Timekeeper):
         """This function collects the timekeeper information to reference."""

@@ -30,7 +30,7 @@ import rclpy
 from rclpy.node import Node
 import pigpio
 from parallax_360_servo_communication import write_pwm
-from ros_esc_interfaces.msg import Timekeeper, StampedFloat64
+from ros_esc_interfaces.msg import Timekeeper, StampedFloat64MultiArray
 from ros_esc.config_parsing import parse_object_config
 
 class RotateFrame(Node):
@@ -45,7 +45,7 @@ class RotateFrame(Node):
         description_msg = "\n".join([
             "This node is used to control the velocity of the rotating sensor frames ",
             "attached to the Turtlebot. The user must specify one input topic to ",
-            "subscribe to. This node expects StampedFloat64 messages containing encoder ",
+            "subscribe to. This node expects StampedFloat64MultiArray messages containing encoder ",
             "information from that input topic. This node publishes Timekeeper messages ",
             "containing the timekeeping information to a user specified output topic."
             ])
@@ -101,7 +101,7 @@ class RotateFrame(Node):
         # Create a subscriber to the input encoder topic
         # This allows us to extract the rotating frame's angular positions
         self.encoder_subscriber = self.create_subscription(
-            StampedFloat64, args.input_enc_topic, self.encoder_callback, 10
+            StampedFloat64MultiArray, args.input_enc_topic, self.encoder_callback, 10
         )
 
         # Create a publisher to the output timekeeper topic
@@ -163,7 +163,10 @@ class RotateFrame(Node):
                     self.spin_dir = True
             
             # Spin the servo at a slow speed
-            self.spin_servo(15)
+            if self.spin_dir:
+                self.command.set_speed(15)
+            else:
+                self.command.set_speed(-15)
 
             # Check if we're close to the desired angular position
             if current_angle >= des_angle - tol and current_angle <= des_angle + tol:
@@ -186,10 +189,15 @@ class RotateFrame(Node):
                     1/timekeeper_rate, self.publish_timekeeper_reading
                 )
 
-                # Run this continuously until keyboard interrupt
-                while True:
-                    # Use the spin profile object to spin the servo
-                    self.spin_servo()
+                # Reset the spin direction to None
+                self.spin_dir = None
+
+                # Specify a rate at which to send velocity commands to the servo
+                command_rate = 20 # in Hz
+                # Create a callback function to publish velocity commands to the servo
+                self.command_timer = self.create_timer(
+                    1/command_rate, self.spin_servo
+                )
 
     def spin_servo(self):
         """This function is used to start spinning after initial setup.
@@ -203,11 +211,16 @@ class RotateFrame(Node):
         """
 
         # Get the current time
-        time = time.time()
+        current_time = time.time()
         # Subtract the reference start time from the current time
-        experiment_time = time - self.start_time
+        experiment_time = current_time - self.start_time
+
         # Get the angular position
         phi = self.ang_pos
+        # Convert angles larger than 180 degrees to negative angles
+        if phi > np.pi:
+            phi = phi - 2*np.pi
+
         # Get the spin direction
         # If spin_dir is True, we're spinning counterclockwise
         # If spin_dir is False, we're spinning clockwise
@@ -215,7 +228,9 @@ class RotateFrame(Node):
 
         # Get the velocity to publish
         speed = self.spin_profile.velocity_output(experiment_time, phi, direction)
-
+        # Convert from rad/s back to rpm,
+        # The set_speed method requires a speed in rpm
+        speed *= 60/(2*np.pi)
         # Send this velocity command to the servo
         self.command.set_speed(speed)
 
@@ -235,11 +250,11 @@ class RotateFrame(Node):
         # Release pigpio resources
         self.pi_obj.stop()
 
-    def encoder_callback(self, msg: StampedFloat64):
+    def encoder_callback(self, msg: StampedFloat64MultiArray):
         """This function returns the arm's angular position from the input encoder topic."""
 
         # Note the encoder angles are in radians
-        self.ang_pos = msg.data
+        self.ang_pos = msg.data[0]
 
     def publish_timekeeper_reading(self):
         """This function publishes timekeeper information."""
