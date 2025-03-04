@@ -10,6 +10,7 @@ will use this cost value data to run other ROS nodes during an experiment.
 # Use the following command to export the path to this script
 # export PATH=/home/pi/turtlebot3_micarray/mic_scan_script.py:$PATH
 
+import json
 import serial
 import struct
 import argparse
@@ -51,12 +52,9 @@ class Mic_Scan():
             "the omega_l parameter, the publishing frequency for output data, and ",
             "the computational mode to use with the microphone scan data."
         ])
-        filepath_msg = "\n".join([
-            "Please enter the absolute filepath to a .py script to reference."
-        ])
-        analysis_funct_msg = "\n".join([
-            "Please enter the name of the computation function within the .py ",
-            "script to use to operate on input microphone data."
+        config_file_msg = "\n".join([
+            "Please enter the absolute filepath to a config file where the ",
+            "analysis function is configured."
         ])
         omega_msg = "\n".join([
             "Please select a filter parameter omega_l for the low pass filter. ",
@@ -68,23 +66,36 @@ class Mic_Scan():
             "Please enter the desired publishing frequency of the output data in Hz, ",
             "please note that the maximum publishing frequency is about 37 Hz."
         ])
+        num_samples_msg = "\n".join([
+            "Please enter the desired number of samples, each time this executable pulls ",
+            "data from the daqhat buffer, the dataset will contain this amount of samples. ",
+            "Note that the lowest readable frequency is a function of the number of samples, ",
+            "lowest_freq = daqhat_sample_rate / num_samples = 51200 / num_samples."
+        ])
         display_msg = "\n".join([
             "Use this option to print the data this executable is sending over the ",
             "serial connection. No data is printed to terminal by default."
         ])
         parser = argparse.ArgumentParser(description=description_msg)
-        parser.add_argument('filepath', type=str, help=filepath_msg)
-        parser.add_argument('funct_name', type=str, help=analysis_funct_msg)
+        parser.add_argument('config_file', type=str, help=config_file_msg)
         parser.add_argument('--omega_l', type=float,
                             help=omega_msg, dest="omega_l")
-        parser.add_argument('--publish_hz', type=int,
+        parser.add_argument('--publish_hz', type=float,
                             help=publish_freq_msg, dest="publish_hz")
+        parser.add_argument('--num_samples', type=int,
+                            help=num_samples_msg, dest="num_samples")
         parser.add_argument('--display', action=argparse.BooleanOptionalAction,
                              default=False, help=display_msg, dest="display")
         args = parser.parse_args()
 
-        # Initialize the analysis function
-        self.analysis_funct = get_analysis_function(args.filepath, args.funct_name)
+        # Open the json file
+        with open(args.config_file, encoding='utf-8') as file:
+            # Convert into a dictionary
+            config_dict = json.load(file)
+        # Parse that configuration dictionary
+        # Get the initialized analysis function object
+        self.funct_obj = parse_analysis_funct_config(config_dict)
+
         # Create the serial connection object
         self.ser = serial.Serial('/dev/ttyS0', baudrate=115200)
         # Initialize the output
@@ -96,7 +107,7 @@ class Mic_Scan():
             self.lpf = Low_Pass_Filter(args.omega_l)
         else:
             # Create the default value
-            omega_l = 40.0 # rad/sec
+            omega_l = 1.0
             # Set with default value
             self.lpf = Low_Pass_Filter(omega_l)
         # Initialize the state vector for the low pass filter
@@ -108,7 +119,17 @@ class Mic_Scan():
             self.pub_period = 1 / args.publish_hz # in sec
         else: 
             # Set the publishing period with default value
-            self.pub_period = 1.0 # in sec, i.e. 1 Hz
+            # When this equals zero, we will publish
+            # every time we compute an output cost value
+            self.pub_period = 0.0
+
+        # Initialize the number of samples for this object
+        if args.num_samples is not None:
+            # Set the number of samples with user input value
+            self.num_samples = args.num_samples
+        else: 
+            # Set the number of samples with default value
+            self.num_samples = 512
         
         # Initialize the printing boolean
         if args.display:
@@ -142,12 +163,12 @@ class Mic_Scan():
         channel_mask = chan_list_to_mask(channels)
         # Turns iepe on or off on channel 0
         hat.iepe_config_write(channels[0], iepe_enable)
-        # Setup a continuous scan
-        options = OptionFlags.CONTINUOUS
+        # Setup the options, CONTINUOUS for continuous scan, DEFAULT otherwise
+        options = OptionFlags.DEFAULT
         # Set the desired sample rate
         sample_rate = 51.2e3  # in Hz
         # Adjust the number of samples per channel held in the buffer
-        samples_per_channel = 160000
+        samples_per_channel = self.num_samples
 
         
         # The daqhat has its own default sensitivity of 1000 mV/mechanical unit
@@ -187,23 +208,11 @@ class Mic_Scan():
 
         # Unpack parameters list
         channel_mask = self.params[0]
-        samples_per_channel = self.params[2]
+        num_samples = self.params[2]
         options = self.params[3]
-
-        # Since the continuous option is being used, the samples_per_channel
-        # parameter is ignored if the value is less than the default internal
-        # buffer size (10000 * num_channels in this case). If a larger internal
-        # buffer size is desired, set the value of this parameter accordingly.
         
-        # Start the scan
-        self.hat_obj.a_in_scan_start(channel_mask, samples_per_channel, options)
-
-        # Setup how many samples we want to read from the daqhat buffer
-        # A -1 denotes that we read all avaliable data from the buffer
-        read_request_size = -1
-
-        # A timeout of 0 immediately returns what is in the buffer
-        timeout = 0.0
+        # Initialize other variables
+        timeout = -5
 
         # Initialize timing variables
         prev_time = None
@@ -212,30 +221,23 @@ class Mic_Scan():
         num_readings = 0
 
         while True:
+            # Start the scan
+            self.hat_obj.a_in_scan_start(channel_mask, num_samples, options)
+
             # Save the current time
             current_time = time.time()
-
             # Read the result from the daqhat buffer
-            read_result = self.hat_obj.a_in_scan_read_numpy(read_request_size, timeout)
+            read_result = self.hat_obj.a_in_scan_read_numpy(num_samples, timeout)
+            # Stop scan and cleanup
+            self.hat_obj.a_in_scan_stop()
+            self.hat_obj.a_in_scan_cleanup()
 
-            # Check for an overrun error
-            if read_result.hardware_overrun:
-                print("\n\nHardware overrun\n")
-                break
-            if read_result.buffer_overrun:
-                print("\n\nBuffer overrun\n")
-                break
-
-            # By returning all avaliable data with a read request size of -1,
-            # we periodically get an array of length 84, we neglect that reading
-            # and only process arrays of length 1363, which is seen the most.
-
-            # If we have samples to process and a previous timestamp
-            if len(read_result.data) == 1363 and prev_time is not None:
+            # If we have a previous timestamp
+            if prev_time is not None:
                 # Calculate the difference in time
                 dt = current_time - prev_time
                 # Process the data with the analysis function
-                cost_value = self.analysis_funct(read_result.data)
+                cost_value = self.funct_obj.analyze_data(read_result.data)
 
                 # Filter the output value
                 if cost_value is not None:
@@ -244,9 +246,9 @@ class Mic_Scan():
                     # Update our filter state
                     self.z_state += dt * self.lpf.differential_equation(self.z_state, cost_value)
 
-                # Compare the current time with the publishing period
-                # Determine if we need to publish data
-                if ((current_time - start_time) // self.pub_period) != num_readings:
+                # Compare the current time with the publishing period,
+                # determine if we need to publish data
+                if self.pub_period == 0.0 or ((current_time - start_time) // self.pub_period) != num_readings:
                     # Publish the result
                     self.publish_result()
                     # Increment the counter
@@ -261,7 +263,7 @@ class Mic_Scan():
         # Only publish if we have an output value
         if self.output is not None:
             # Convert our output to a packed message
-            output_msg = struct.pack("f", self.output)
+            output_msg = struct.pack("f", self.output//100*100)
             # Send that message over serial
             self.ser.write(output_msg)
             
@@ -292,13 +294,27 @@ def chan_list_to_mask(chan_list):
 
     return chan_mask
 
-def get_analysis_function(filepath, funct_name):
-    """This gets the analysis function given the filepath and the function name."""
+def parse_analysis_funct_config(config_dict):
+    """This parses an analysis function configuration file.
 
+    This function makes use of the importlib library to import a python
+    script as a module in the middle of the code's execution. The desired
+    analysis function object from that python module is collected. The analysis 
+    function object is intitialized with gains and parameters specified in the 
+    config file and returned.
+
+    Reference:
+    https://www.geeksforgeeks.org/how-to-import-a-python-module-given-the-full-path/
+    """
+
+    # Get the filepath to the desired analysis function objects script
+    filepath = config_dict["path"]
     # Get the script name from the filepath
     script_name = filepath.split("/")[-1]
     # Remove the tag at the end of the script name
     script_name = script_name.split(".")[0]
+    # Get the name of the analysis function object to look for in that file
+    funct_obj_name = config_dict["analysis_object"]
 
     # Specify the module that needs to be imported
     spec = importlib.util.spec_from_file_location(script_name, filepath)
@@ -308,14 +324,21 @@ def get_analysis_function(filepath, funct_name):
     spec.loader.exec_module(module)
     # Check if this is an object that exists in that script
     warn_msg = '\n'.join([
-        "Analysis function '"+str(funct_name),
+        "Analysis function object '"+str(funct_obj_name),
         "' does not exist in script at "+str(filepath)
     ])
-    assert hasattr(module, funct_name), warn_msg
-    # Get the correct controller object class from the module
-    analysis_function = getattr(module, funct_name)
+    assert hasattr(module, funct_obj_name), warn_msg
+    # Get the correct analysis function object class from the module
+    analysis_funct_class = getattr(module, funct_obj_name)
 
-    return analysis_function
+    # Delete the path and analysis object keys from the dict
+    del config_dict["path"]
+    del config_dict["analysis_object"]
+
+    # Instantiate the object with the keys from our dictionary
+    analysis_funct_obj = analysis_funct_class(**config_dict)
+
+    return analysis_funct_obj
 
 def main():
     """Performs setup, then starts recording data from microphone.

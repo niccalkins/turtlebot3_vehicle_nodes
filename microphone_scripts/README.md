@@ -64,7 +64,7 @@ the [data analysis functions script](/microphone_scripts/data_analysis_functions
 and the [setup file](/microphone_scripts/setup.py) are needed to make a
 mic_scan executable on that RPi. Please download those two files into a
 folder called microphone_scripts under the ~ directory on the RPi. Then
-use the following commands to create the mic_scan executable:
+use the following method to create the mic_scan executable:
 
 ```
 cd ~/microphone_scripts
@@ -91,8 +91,8 @@ pressure reading in Pascals.
 
 The mic_scan executable when installed on the data collection RPi will set up the
 microphone and then records continuously until the user stops execution with ctrl + c
-on that RPi. Samples from the daqhat are stored on a rotating buffer, which gets read
-continuously (about 37 Hz or 37 times a second) by this executable. Once this data is
+on that RPi. The default number of samples repeatedly pulled from the daqhat is 100,
+however the user has the option to change this in the command line arguments. Once this data is
 collected it is then ready for analyzed by a method written in the 
 [data analysis functions script](/microphone_scripts/data_analysis_functions.py).
 This generates a cost value which is then put through a low pass filter. The output
@@ -106,5 +106,5 @@ experiment. One can stop this process simply by pressing ctrl + c.
 
 ```
 cd ~/microphone_scripts
-./mic_scan_script.py {filepath_to_script}/data_analysis_functions.py {analysis_function} --omega_l {float} --publish_hz {float} --display
+./mic_scan_script.py {config_filepath} --omega_l {float} --publish_hz {float} --num_samples {int} --display
 ```
