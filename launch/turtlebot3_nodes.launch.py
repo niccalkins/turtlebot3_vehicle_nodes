@@ -22,6 +22,17 @@ def generate_launch_description():
     # Set the initial position of the rotating frame in degrees
     rotating_frame_initial_angular_position = -90.0
 
+    # Select what sensor to use to gather cost values
+    # Different sensors require different ROS communication setups
+    # Please enter a sensor from the following list:
+    # ["microphone", "photoresistor"]
+    sensor_name = "photoresistor"
+
+    # Select if you would like to collect vicon data for this experiment
+    # This requires different setups for the data collection node depending
+    # on if the experiment is collecting or not collecting this information
+    collect_vicon_data = True
+
     # Directory to save the test folders to
     data_collection_filepath = '/home/pi/turtlebot_rotating_mic_tests'
 
@@ -61,8 +72,17 @@ def generate_launch_description():
     photoresistor_inp_timekeeper_topic = timekeeper_topic
     photoresistor_out_topic = f'{entity_name}/photoresistor_chatter'
 
+    # Vicon Communication Node (1 input topic, 1 output topic):
+    vicon_comm_inp_timekeeper_topic = timekeeper_topic
+    vicon_comm_out_topic = f'{entity_name}/vicon_chatter'
+
     # Filter Node (3 input topics, 1 output topic):
-    filter_inp_cost_topic = photoresistor_out_topic
+    # If we're collecting cost values from the microphone
+    if sensor_name == "microphone":
+        filter_inp_cost_topic = microphone_out_topic
+    # If we're collecting cost values from the photoresistor
+    elif sensor_name == "photoresistor":
+        filter_inp_cost_topic = photoresistor_out_topic
     filter_inp_encoder_topic = encoder_out_topic
     filter_inp_timekeeper_topic = timekeeper_topic
     filter_out_topic = f'{entity_name}/filter_chatter'
@@ -77,7 +97,13 @@ def generate_launch_description():
     # Data Collection Node (5 input topics):
     data_collection_inp_timekeeper_topic = timekeeper_topic
     data_collection_inp_encoder_topic = encoder_out_topic
-    data_collection_inp_cost_topic = photoresistor_out_topic
+    # If we're collecting cost values from the microphone
+    if sensor_name == "microphone":
+        data_collection_inp_cost_topic = microphone_out_topic
+    # If we're collecting cost values from the photoresistor
+    elif sensor_name == "photoresistor":
+        data_collection_inp_cost_topic = photoresistor_out_topic
+    data_collection_inp_vicon_topic = vicon_comm_out_topic
     data_collection_inp_filter_topic = filter_out_topic
     data_collection_inp_control_topic = control_out_control_topic
 
@@ -159,6 +185,23 @@ def generate_launch_description():
         output='screen'
     )
 
+    # Launch the Vicon Communication Node
+    vicon_comm_node_launch = ExecuteProcess(
+        cmd=[
+            'ros2','run',
+            tb3_nodes_pkg,
+            'vicon_communication_node',
+
+            # User specified topics
+            vicon_comm_inp_timekeeper_topic,
+            vicon_comm_out_topic,
+
+            # Uncomment the following to view data in terminal:
+            # '--display'
+        ],
+        output='screen'
+    )
+
     # Launch the Filter Node
     filter_node_launch = ExecuteProcess(
         cmd=[
@@ -209,41 +252,93 @@ def generate_launch_description():
         output='screen'
     )
 
-    # Launch the Data Collection Node
-    data_collection_node_launch = ExecuteProcess(
-        cmd = [
-            'ros2','run',
-            tb3_nodes_pkg,
-            'data_collection_node',
+    # If we're collecting vicon information for this experiment
+    if collect_vicon_data:
+        # Launch the Data Collection Node
+        data_collection_node_launch = ExecuteProcess(
+            cmd = [
+                'ros2','run',
+                tb3_nodes_pkg,
+                'data_collection_node',
 
-            # User specified data collection filepath
-            data_collection_filepath,
+                # User specified data collection filepath
+                data_collection_filepath,
 
-            # User specified filter, and controller
-            rotate_frame_node_config,
-            filter_node_config,
-            controller_node_config,
+                # User specified filter, and controller
+                rotate_frame_node_config,
+                filter_node_config,
+                controller_node_config,
 
-            # User specified topics
-            data_collection_inp_timekeeper_topic,
-            data_collection_inp_encoder_topic,
-            data_collection_inp_cost_topic,
-            data_collection_inp_filter_topic,
-            data_collection_inp_control_topic,
-        ],
-        output='screen'
-    )
+                # User specified topics
+                data_collection_inp_timekeeper_topic,
+                data_collection_inp_encoder_topic,
+                data_collection_inp_cost_topic,
+                data_collection_inp_filter_topic,
+                data_collection_inp_control_topic,
+
+                # Give the optional input vicon topic
+                "--collect_vicon_data",
+                data_collection_inp_vicon_topic,
+            ],
+            output='screen'
+        )
+    # If we're not collecting vicon data for this experiment
+    else:
+        # Launch the Data Collection Node
+        data_collection_node_launch = ExecuteProcess(
+            cmd = [
+                'ros2','run',
+                tb3_nodes_pkg,
+                'data_collection_node',
+
+                # User specified data collection filepath
+                data_collection_filepath,
+
+                # User specified filter, and controller
+                rotate_frame_node_config,
+                filter_node_config,
+                controller_node_config,
+
+                # User specified topics
+                data_collection_inp_timekeeper_topic,
+                data_collection_inp_encoder_topic,
+                data_collection_inp_cost_topic,
+                data_collection_inp_filter_topic,
+                data_collection_inp_control_topic,
+            ],
+            output='screen'
+        )
+
+    # Create the launch description list
+    # If we're collecting cost values from the microphone
+    if sensor_name == "microphone":
+        # Launch our nodes
+        launch_des_list = [
+        encoder_node_launch,
+        rotate_frame_node_launch,
+        microphone_node_launch,
+        filter_node_launch,
+        controller_node_launch,
+        data_collection_node_launch,
+    ]
+
+    # If we're collecting cost values from the photoresistor
+    elif sensor_name == "photoresistor":
+        # Launch our nodes
+        launch_des_list = [
+        encoder_node_launch,
+        rotate_frame_node_launch,
+        photoresistor_node_launch,
+        filter_node_launch,
+        controller_node_launch,
+        data_collection_node_launch,
+    ]
+
+    # If we're collecting vicon information for this experiment
+    if collect_vicon_data:
+        launch_des_list.append(vicon_comm_node_launch)
 
     # Create and return launch description object
     return LaunchDescription(
-        [
-            # Launch our nodes
-            encoder_node_launch,
-            rotate_frame_node_launch,
-            # microphone_node_launch,
-            photoresistor_node_launch,
-            filter_node_launch,
-            controller_node_launch,
-            data_collection_node_launch,
-        ]
+        launch_des_list
     )

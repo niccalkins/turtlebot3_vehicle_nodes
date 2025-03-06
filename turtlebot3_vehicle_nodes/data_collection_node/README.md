@@ -23,11 +23,13 @@ Input Topic Subscriptions:
 
 - Input Control Topic: Used to collect Twist messages which will be parsed to determine velocity (v_x,v_y,v_z) and angular velocity ($\omega$_x,$\omega$_y,$\omega$_z) commands 
 
+- Input Vicon Topic: Optional input used to collect Odometry messages from the vicon system which will be saved locally for documentation
+
 ## Example of Launching This Node:
 
 ```
 cd ~/turtlebot3_ws
 colcon build --packages-select turtlebot3_vehicle_nodes
 source install/setup.bash
-ros2 run turtlebot3_vehicle_nodes data_collection_node {filepath} {filter_node_config} {control_node_config} {inp_timekeeper_topic} {inp_encoder_topic}{inp_cost_topic} {inp_filter_topic} {inp_control_topic}
+ros2 run turtlebot3_vehicle_nodes data_collection_node {filepath} {filter_node_config} {control_node_config} {inp_timekeeper_topic} {inp_encoder_topic}{inp_cost_topic} {inp_filter_topic} {inp_control_topic} --collect_vicon_data {inp_vicon_topic}
 ```

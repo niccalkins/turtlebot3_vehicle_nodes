@@ -19,6 +19,7 @@ import argparse
 from datetime import datetime
 import rclpy
 from rclpy.node import Node
+from nav_msgs.msg import Odometry
 from ros_esc_interfaces.msg import Timekeeper, StampedFloat64MultiArray
 from ros_esc.config_parsing import parse_object_into_str
 
@@ -39,6 +40,7 @@ class DataCollection(Node):
         filter_filepath_msg = "Please enter the filepath to the filter used for this test."
         controller_filepath_msg = "Please enter the filepath to the controller script used for this test."
         inp_encoder_topic_msg = "Please enter the input topic to take encoder data from."
+        inp_vicon_topic_msg = "Please enter the input topic to take vicon data from."
         inp_cost_topic_msg = "Please enter the input topic to take cost data from."
         inp_filter_topic_msg = "Please enter the input topic to take filter data from."
         inp_control_topic_msg = "Please enter the input topic to take control data from."
@@ -59,6 +61,8 @@ class DataCollection(Node):
         parser.add_argument('input_cost_topic', type=str, help=inp_cost_topic_msg)
         parser.add_argument('input_filter_topic', type=str, help=inp_filter_topic_msg)
         parser.add_argument('input_control_topic', type=str, help=inp_control_topic_msg)
+        parser.add_argument('--collect_vicon_data', type=str,
+                            help=inp_vicon_topic_msg, dest="input_vicon_topic")
         args = parser.parse_args()
 
         # Get the current time
@@ -74,6 +78,8 @@ class DataCollection(Node):
 
         # Create a csv filepath to hold encoder information
         self.encoder_filepath = f"{new_folder}/encoder.csv"
+        # Create a csv filepath to hold vicon information
+        self.vicon_filepath = f"{new_folder}/vicon_odom.csv"
         # Create a csv filepath to hold cost value information
         self.cost_filepath = f"{new_folder}/cost_value.csv"
         # Create a csv filepath to hold filter value information
@@ -145,6 +151,13 @@ class DataCollection(Node):
             StampedFloat64MultiArray, args.input_encoder_topic, self.encoder_callback, 10
         )
 
+        # If we're collecting vicon data
+        if args.input_vicon_topic is not None:
+            # Create a subscriber to the input vicon topic
+            self.vicon_subscriber = self.create_subscription(
+                Odometry, args.input_vicon_topic, self.vicon_callback, 10
+            )
+
         # Create a subscriber to the input cost value topic
         self.cost_value_subscriber = self.create_subscription(
             StampedFloat64MultiArray, args.input_cost_topic, self.cost_callback, 10
@@ -198,6 +211,36 @@ class DataCollection(Node):
         data = encoder_tstamp + encoder_value
         # Append the csv file
         append_csv_file(self.encoder_filepath, data)
+
+    def vicon_callback(self, msg=Odometry):
+        """This function collects the vicon information."""
+
+        # Get the timestamp from the message
+        seconds = msg.header.stamp.sec
+        nano_seconds = msg.header.stamp.nanosec
+        odom_tstamp = seconds + nano_seconds*1e-9
+
+        # Get the vehicle's position
+        x = msg.pose.pose.position.x # pylint: disable=invalid-name
+        y = msg.pose.pose.position.y # pylint: disable=invalid-name
+        z = msg.pose.pose.position.z # pylint: disable=invalid-name
+
+        # Note we have to use the quaternion angles given to us
+        # by msg.pose.pose.orientation to calculate our r, p, y angles
+        # For reference, see eqns (11a-c):
+        # https://danceswithcode.net/engineeringnotes/quaternions/quaternions.html
+        qw = msg.pose.pose.orientation.w # pylint: disable=invalid-name
+        qx = msg.pose.pose.orientation.x # pylint: disable=invalid-name
+        qy = msg.pose.pose.orientation.y # pylint: disable=invalid-name
+        qz = msg.pose.pose.orientation.z # pylint: disable=invalid-name
+
+        # Create our list of data
+        # Saves the data in the following columns
+        # [timestamp, x, y, z, qw, qx, qy, qz]
+        data = [odom_tstamp, x, y, z, qw, qx, qy, qz]
+
+        # Append the csv file
+        append_csv_file(self.vicon_filepath, data)
 
     def cost_callback(self, msg=StampedFloat64MultiArray):
         """This function collects the cost value information and writes to a csv file.
