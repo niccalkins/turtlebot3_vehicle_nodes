@@ -1,0 +1,38 @@
+{
+    "CascadeFilter":[
+        {
+            "WashoutFilter":{ "omega": 10.0}
+        },
+        {
+            "ParallelFilter":[
+                {
+                    "ConvolutionFilter":
+                    {
+                        "function": ["c*sin(phi)"],
+                        "symbols": ["t"],
+                        "substitutions": [
+                            {"p": "0.61","c": "(omega)**(1-p)" ,"phi": "omega*t", "omega": "15"}],
+                        "odim": 1
+                    }
+                },
+                {
+                    "CascadeFilter":[
+                        {
+                            "ConvolutionFilter":
+                            {
+                                "function": ["-8*sc*cos(phi)"],
+                                "symbols": ["t"],
+                                "substitutions": [
+                                    {"alpha": "2","p": "0.61","alpha_tilde": "alpha*(omega)**(p)", "sc": "(omega**(2)*(alpha_tilde)**(-2))" ,"phi": "2*omega*t", "omega": "15"}],
+                                "odim": 1
+                            }
+                        },
+                        {
+                            "LowPassRicattiFilter":{ "omega_l": 0.3, "init_states": [1.0], "ndim": 1}
+                        }       
+                    ]
+                }
+            ]
+        }
+    ]
+}
