@@ -8,6 +8,7 @@ used to operate on an input dataset of microphone data.
 
 from abc import ABC, abstractmethod
 import numpy as np
+import csv
 from scipy.signal import correlate
 
 class DataAnalysis(ABC):
@@ -387,10 +388,65 @@ class Octave_Value(DataAnalysis):
         return cost_value
 
 class Correlation_Value(DataAnalysis):
+    """This correlates the fourier coefficients of a measured signal to a reference dataset.
+    
+    This class takes in a reference signal's nondimensionalized data in a csv file,
+    and computed the discrete fourier transform to get the fourier coefficients of
+    this reference. This class will also compute the fourier coefficients of the
+    measured data given as an input, and then compute the correlation between the
+    coefficients of the measured signal and the reference. Higher correlation should
+    mean lower cost value, so we multiply the correalation result by -1 for use with
+    an ESC algorithm for finding minimums.
+    """
+
     def __init__(self, params):
-        pass
+        """This initializes the data analysis object.
+
+        The params input should be a dictionary with the following keys
+        "params":{
+            "pref": float,
+            "sample_size": float,
+            "reference_datafile": string
+        }
+        """
+
+        # Define the reference pressure for dB calculation
+        self.pref = params["pref"]
+        # Define the sample size for this dataset
+        self.sample_size = params["sample_size"]
+        # Create the window function
+        self.window = np.blackman(self.sample_size)
+
+        # Get the filepath to the csv file with reference data
+        filepath = params["reference_datafile"]
+        # Get the reference data from the csv file
+        reference_data = read_csv_file(filepath)
+        # Multiply the reference data by the window function
+        reference_data = np.multiply(self.window, reference_data)
+
+        # Take the fourier transform to get the reference coefficients
+        ref_fourier_coeff = np.fft.fft(reference_data, n=self.sample_size)
+        # Take the magnitude of every fourier coefficient
+        self.ref_fourier_coeff_mag = np.abs(ref_fourier_coeff)
+
     def analyze_data(self, data):
-        pass
+        """This operates on the input dataset to produce a cost value result."""
+
+        # Apply the window to the dataset
+        window_data = np.multiply(self.window, data)
+        # Compute the fft of the dataset
+        f_coeff = np.fft.fft(window_data, n=self.sample_size)
+        # Take the magnitude of every fourier coefficient
+        f_coeff_mag = np.abs(f_coeff)
+        # Correlate this with the reference
+        correlation_array = correlate(
+            f_coeff_mag, self.ref_fourier_coeff_mag,
+            mode='valid', method='direct'
+        )
+        # Convert this result into a cost value
+        cost_value = -1*correlation_array[0]
+
+        return cost_value
 
 def construct_contributions_matrix(narrow_freq_list, center_freq_list, limit_factor, sample_size):
     """This function creates a matrix to organize narrow band frequency data.
@@ -452,3 +508,20 @@ def construct_contributions_matrix(narrow_freq_list, center_freq_list, limit_fac
 
     # Return the contributions matrix result
     return band_contributions
+
+def read_csv_file(file_path):
+    """This function will return the data from the csv file at the specified file path."""
+
+    # Initialize a list to hold data
+    data = []
+    # Skip the first nine lines of the file with the header information
+    with open(file_path, mode="r", newline="", encoding="utf-8") as file:
+        reader = csv.reader(file)
+        # Start saving the lines of data
+        for row in reader:
+            data.append(float(row[0]))
+
+    # Convert to numpy array
+    data = np.array(data)
+
+    return data
