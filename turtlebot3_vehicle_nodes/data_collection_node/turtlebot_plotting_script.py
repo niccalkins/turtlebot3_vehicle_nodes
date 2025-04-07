@@ -38,7 +38,9 @@ def main():
     override = False
 
     # Specify the directory where the test data folders are saved
-    directory = '/home/pi/turtlebot_rotating_mic_tests'
+    directory = os.path.expanduser(
+        '~/turtlebot_rotating_mic_tests'
+    )
     # Get a list of the contents of this directory
     directory_list = os.listdir(directory)
     # Loop through the contents of the list

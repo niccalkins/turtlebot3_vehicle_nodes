@@ -5,6 +5,7 @@ to the rotating frame when performing this test. The frame
 should be allowed to spin freely.
 """
 
+import os
 import csv
 import time
 import numpy as np
@@ -215,7 +216,9 @@ class speed_test:
         ax.legend(loc="upper left")
 
         # Save the figure to the designated filepath
-        save_filepath = "/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes"
+        save_filepath = os.path.expanduser(
+            "~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes"
+        )
         fig_name = "rotation_speed_test"
         plt.savefig(f'{save_filepath}/{fig_name}.png', dpi=300)
         plt.close()  # Close the current figure
@@ -250,7 +253,9 @@ def main():
     command, encoder = setup_pins()
 
     # Get the filepath to the csv used to save test data
-    filepath = "/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes/speed_calibration_data.csv"
+    filepath = os.path.expanduser(
+        "~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes/speed_calibration_data.csv"
+    )
 
     # Create a list of the PWM commands to loop through
     # From experimentation, the servo doesn't spin

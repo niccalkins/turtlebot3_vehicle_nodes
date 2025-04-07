@@ -9,9 +9,13 @@ to the output topic. The user is able to set the publishing & sampling
 rate of this encoder node with an optional command line argument.
 """
 
+import os
 import time
 import sys
-sys.path.append("/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes")
+filepath = os.path.expanduser(
+    "~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes"
+)
+sys.path.append(filepath)
 import argparse
 import rclpy
 from rclpy.node import Node

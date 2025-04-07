@@ -39,12 +39,3 @@ and controller output data to csv files. This node also generates a text file
 where the filter config and controller config used for that experiment are written
 out and recorded for reference. These files are all saved in a test folder.
 A plotting script is provided for reference.
-
-Note please set the date and time before experiments with the following command:
-```
-sudo date -s "{Month} {Day} {Hour}:{Min} {Year}"
-```
-For example
-```
-sudo date -s "Jan 29 9:53 2025"
-```

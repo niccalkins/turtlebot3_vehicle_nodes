@@ -5,6 +5,7 @@
 a test with the turtlebot 3 vehicle.
 """
 
+import os
 from launch import LaunchDescription
 from launch.actions import ExecuteProcess
 
@@ -34,13 +35,21 @@ def generate_launch_description():
     collect_vicon_data = True
 
     # Directory to save the test folders to
-    data_collection_filepath = '/home/pi/turtlebot_rotating_mic_tests'
+    data_collection_filepath = os.path.expanduser(
+        '~/turtlebot_rotating_mic_tests'
+    )
 
     # Initialize Configuration filepaths
     # pylint: disable=line-too-long
-    rotate_frame_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/rotate_frame_config_files/turtlebot_bnf_rotation.json'
-    filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/filter_files/tb_directional_filter_bnf_spinning.json'
-    controller_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/controller_config_files/tb_directional_controller.json'
+    rotate_frame_node_config = os.path.expanduser(
+        '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/rotate_frame_config_files/turtlebot_bnf_rotation.json'
+    )
+    filter_node_config = os.path.expanduser(
+        '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/filter_files/tb_directional_filter_bnf_spinning.json'
+    )
+    controller_node_config = os.path.expanduser(
+        '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/controller_config_files/tb_directional_controller.json'
+    )
     # pylint: enable=line-too-long
 
 
