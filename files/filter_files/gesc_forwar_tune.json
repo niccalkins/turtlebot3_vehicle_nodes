@@ -1,0 +1,29 @@
+{
+    "CascadeFilter":[
+        {
+            "FunctionFilter":{"function": "u[0]",
+                               "idim": 1,
+                               "odim": 1
+                            }
+        },
+
+        
+        {
+            
+
+            "WashoutFilter":{
+                "omega": 1.0
+            }
+        },
+        {
+            "ConvolutionFilter":{
+                "function": ["cos(phi)"],
+                "symbols": ["t"],
+                "substitutions": [
+                    {"phi": "omega*t", "omega": "0.4"}
+                ],
+                "odim": 1
+            }
+        }
+    ]
+}
