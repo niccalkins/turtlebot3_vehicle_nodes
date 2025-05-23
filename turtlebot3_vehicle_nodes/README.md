@@ -27,7 +27,7 @@ publishing cost values using ROS communication.
 
 ## Photoresistor Readings:
 
-The photoresistor node is responsible for collecting voltage data from
+The photoresistor node is responsible for collecting data from
 a circuit containing a photoresistor sensor. The node relays data from
 a data collection board, publishing cost values using ROS communication.
 
@@ -38,4 +38,3 @@ active experiment. This node saves encoder value, cost value, filter output,
 and controller output data to csv files. This node also generates a text file
 where the filter config and controller config used for that experiment are written
 out and recorded for reference. These files are all saved in a test folder.
-A plotting script is provided for reference.

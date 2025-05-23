@@ -4,6 +4,10 @@ This node is used to read the Vicon data sent via a UDP server/client connection
 between the lab's Vicon computer and the turtlebot. This node relays this data with ROS
 communication in an Odometry message.
 
+The vicon server script must be installed and run on the lab's vicon computer before starting
+an experiment. Please create an object to represent the vehicle based off of the moction
+capture markers on the vicon software to and name it "turtlebot_seeker".
+
 ## ROS Communication:
 
 Input Topic Subscriptions:

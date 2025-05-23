@@ -31,5 +31,5 @@ Input Topic Subscriptions:
 cd ~/turtlebot3_ws
 colcon build --packages-select turtlebot3_vehicle_nodes
 source install/setup.bash
-ros2 run turtlebot3_vehicle_nodes data_collection_node {filepath} {filter_node_config} {control_node_config} {inp_timekeeper_topic} {inp_encoder_topic}{inp_cost_topic} {inp_filter_topic} {inp_control_topic} --collect_vicon_data {inp_vicon_topic}
+ros2 run turtlebot3_vehicle_nodes data_collection_node {filepath} {rotate_frame_config} {filter_node_config} {control_node_config} {inp_timekeeper_topic} {inp_encoder_topic} {inp_cost_topic} {inp_filter_topic} {inp_control_topic} --collect_vicon_data {inp_vicon_topic} --physical_sensor_information {string_of_sensor_info}
 ```

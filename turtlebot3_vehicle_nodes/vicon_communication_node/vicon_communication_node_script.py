@@ -12,6 +12,7 @@ import struct
 import argparse
 import threading
 import rclpy
+import numpy as np
 from rclpy.node import Node
 from nav_msgs.msg import Odometry
 from ros_esc_interfaces.msg import Timekeeper
@@ -24,7 +25,7 @@ class UDPClientNode(Node):
     numbers will not change.
     """
 
-    def __init__(self, SERVER_IP='192.168.1.2', SERVER_PORT=12346):
+    def __init__(self, SERVER_IP='192.168.1.4', SERVER_PORT=12346):
         """This initializes the object."""
 
         super().__init__('vicon_odometry_publisher')

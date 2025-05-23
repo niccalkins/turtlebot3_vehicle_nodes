@@ -5,7 +5,9 @@ collect the data they are publishing, and then save to a csv file
 for documentation. This node creates a "Test" folder which is appended
 with the date and time the experiment was conducted. Within this test
 folder, there will be csv files which contain encoder data,
-cost value data, filter output data, and controller output data.
+cost value data, filter output data, and controller output data. If
+the user has vicon communication enabled, an additional csv file
+will be generated which contains odometry data from the Vicon system.
 In addition, there will be a comments text file where the configuration
 files and objects used will be written out and recorded for future
 reference. The user can select a directory to put these "Test" folders
@@ -14,14 +16,13 @@ in by editing the main launch file.
 
 import os
 import csv
-import json
 import argparse
 from datetime import datetime
 import rclpy
 from rclpy.node import Node
 from nav_msgs.msg import Odometry
 from ros_esc_interfaces.msg import Timekeeper, StampedFloat64MultiArray
-from ros_esc.config_parsing import parse_object_into_str
+from ros_esc.helper_functions import create_comment_file, create_experiment_parameters_dict
 
 class DataCollection(Node):
     """This class creates a data collection node for use in experiments."""
@@ -38,13 +39,18 @@ class DataCollection(Node):
         filepath_msg = "Please enter the filepath where the test folder will be created and saved."
         rot_frame_filepath_msg = "Please enter the filepath to the rotate frame config used."
         filter_filepath_msg = "Please enter the filepath to the filter used for this test."
-        controller_filepath_msg = "Please enter the filepath to the controller script used for this test."
+        controller_filepath_msg = "Please enter the filepath to the controller config used for this test."
         inp_encoder_topic_msg = "Please enter the input topic to take encoder data from."
         inp_vicon_topic_msg = "Please enter the input topic to take vicon data from."
         inp_cost_topic_msg = "Please enter the input topic to take cost data from."
         inp_filter_topic_msg = "Please enter the input topic to take filter data from."
         inp_control_topic_msg = "Please enter the input topic to take control data from."
         inp_timekeeper_topic_msg = "Please enter the input topic to take timekeeper data from."
+        physical_sensor_info_msg = '\n'.join([
+            "Please enter the physical sensor's name, the sensor datatype, and the units "
+            "as one large string with the information all separated by commas."
+        ])
+
 
         # Add the arguments
         parser = argparse.ArgumentParser(description=description_msg)
@@ -63,6 +69,8 @@ class DataCollection(Node):
         parser.add_argument('input_control_topic', type=str, help=inp_control_topic_msg)
         parser.add_argument('--collect_vicon_data', type=str,
                             help=inp_vicon_topic_msg, dest="input_vicon_topic")
+        parser.add_argument('--physical_sensor_information', type=str,
+                            help=physical_sensor_info_msg, dest="physical_sensor_info")
         args = parser.parse_args()
 
         # Get the current time
@@ -76,65 +84,41 @@ class DataCollection(Node):
         # Create the new folder in the desired filepath directory
         os.makedirs(new_folder,exist_ok=True)
 
+
+        # Create a dictionary to hold csv and comment file filepaths
+        self.filepaths = {}
         # Create a csv filepath to hold encoder information
-        self.encoder_filepath = f"{new_folder}/encoder.csv"
-        # Create a csv filepath to hold vicon information
-        self.vicon_filepath = f"{new_folder}/vicon_odom.csv"
+        self.filepaths["encoder_csv"] = f"{new_folder}/encoder.csv"
         # Create a csv filepath to hold cost value information
-        self.cost_filepath = f"{new_folder}/cost_value.csv"
+        self.filepaths["cost_value_csv"] = f"{new_folder}/cost_value.csv"
         # Create a csv filepath to hold filter value information
-        self.filter_filepath = f"{new_folder}/filter_value.csv"
+        self.filepaths["filter_value_csv"] = f"{new_folder}/filter_value.csv"
         # Create a csv filepath to hold control value information
-        self.control_filepath = f"{new_folder}/control_value.csv"
+        self.filepaths["control_value_csv"] = f"{new_folder}/control_value.csv"
         # Create a comments file to hold relevant information
-        self.comments_filepath = f"{new_folder}/comments.txt"
+        self.filepaths["comments_txt"] = f"{new_folder}/comments.txt"
+        # Create a csv filepath to hold odometry information if Vicon is being used
+        if args.input_vicon_topic is not None:
+            self.filepaths["odometry_csv"] = f"{new_folder}/odometry.csv"
 
-        # Save the rotate frame config used as a string
-        with open(args.rot_frame_filepath, 'r', encoding='utf-8') as file:
-            rotate_frame_config_str = file.read()
-        # Save the rotate frame objects used as a string
-        rotate_frame_controller_names = []
-        rotate_frame_obj_list = []
-        with open(args.rot_frame_filepath, 'r', encoding='utf-8') as file:
-            # Convert into a dictionary
-            config_dict = json.load(file)
-        # Loop through the entries in the config dict
-        for entry in config_dict:
-            # Get the velocity controller dictionary
-            velo_controller_dict = config_dict[entry]
-            # Each entry name denotes the name of the velocity controller topic to publish to
-            rotate_frame_controller_names.append(entry)
-            # Parse the spin profile configuration
-            spin_profile_obj_str = parse_object_into_str(velo_controller_dict)
-            # Append to list
-            rotate_frame_obj_list.append(spin_profile_obj_str)
+        # Organize the config filepaths into a dictionary
+        config_files_dict = {}
+        config_files_dict["rotate_frame_config"] = args.rot_frame_filepath
+        config_files_dict["filter_config"] = args.filter_filepath
+        config_files_dict["controller_config"] = args.controller_filepath
+        # Create a dictionary of the experiment parameters to use to write comments file
+        self.exp_params = create_experiment_parameters_dict(config_files_dict)
 
-        # Save the filter used as a string
-        with open(args.filter_filepath,'r',encoding='utf-8') as file:
-            filter_str = file.read()
-
-        # Save the controller config used as a string
-        with open(args.controller_filepath, 'r', encoding='utf-8') as file:
-            # Convert the file into a string
-            controller_config_str = file.read()
-        # Save the controller object used as a string
-        with open(args.controller_filepath, 'r', encoding='utf-8') as file:
-            # Convert the file into a dictionary
-            config_dict = json.load(file)
-            # Get the controller object string
-            controller_obj_str = parse_object_into_str(config_dict)
-        
-        # Save these strings into a list
-        configs_as_strings = [
-            rotate_frame_config_str, filter_str, controller_config_str
-        ]
-        objects_as_strings = [
-            rotate_frame_obj_list, controller_obj_str
-        ]
-        names_as_strings = [
-            rotate_frame_controller_names
-        ]
-        self.files_as_strings = [configs_as_strings, objects_as_strings, names_as_strings]
+        # Add in the information about our physical sensor
+        if args.physical_sensor_info:
+            # Split the string of information by commas
+            split_string = args.physical_sensor_info.split(",")
+            # The sensor name is the first entry
+            self.exp_params["physical_sensor_name"] = split_string[0]
+            # The sensor datatype is the second entry
+            self.exp_params["physical_sensor_datatype"] = split_string[1]
+            # The sensor units are the third entry
+            self.exp_params["physical_sensor_units"] = split_string[2]
 
         # Indicate that we havn't made the comment text file yet,
         # we wait until the first timekeeper callback to make the
@@ -187,12 +171,15 @@ class DataCollection(Node):
         timekeeping_mode = msg.mode
         # If we havn't made the comments file yet, make it
         if self.made_comment_file is False:
-            # Convert the timekeeper info into strings and save into list
-            timekeeper_info = [str(start_time), str(timekeeping_mode)]
+            # Convert the timekeeper info into strings and save in dict
+            timekeeper_info = {
+                "start_time": str(start_time),
+                "timekeeper_mode": str(timekeeping_mode),
+            }
             # Write the comment file to document the test
             create_comment_file(
                 self.date_time_str, timekeeper_info,
-                self.files_as_strings, self.comments_filepath
+                self.exp_params, self.filepaths["comments_txt"]
             )
             # Indicate we've created the comments file
             self.made_comment_file = True
@@ -210,7 +197,7 @@ class DataCollection(Node):
         # Add the two lists together
         data = encoder_tstamp + encoder_value
         # Append the csv file
-        append_csv_file(self.encoder_filepath, data)
+        append_csv_file(self.filepaths["encoder_csv"], data)
 
     def vicon_callback(self, msg=Odometry):
         """This function collects the vicon information."""
@@ -240,7 +227,7 @@ class DataCollection(Node):
         data = [odom_tstamp, x, y, z, qw, qx, qy, qz]
 
         # Append the csv file
-        append_csv_file(self.vicon_filepath, data)
+        append_csv_file(self.filepaths["odometry_csv"], data)
 
     def cost_callback(self, msg=StampedFloat64MultiArray):
         """This function collects the cost value information and writes to a csv file.
@@ -257,7 +244,7 @@ class DataCollection(Node):
         # Add the two lists together
         data = cost_tstamp + cost_data
         # Append the csv file with this data
-        append_csv_file(self.cost_filepath, data)
+        append_csv_file(self.filepaths["cost_value_csv"], data)
 
     def filter_callback(self, msg=StampedFloat64MultiArray):
         """This function collects the filter value information and writes to a csv file.
@@ -274,7 +261,7 @@ class DataCollection(Node):
         # Add the two lists together
         data = filter_tstamp + filter_data
         # Append the csv file with this data
-        append_csv_file(self.filter_filepath, data)
+        append_csv_file(self.filepaths["filter_value_csv"], data)
 
     def controller_callback(self, msg=StampedFloat64MultiArray):
         """This function collects the controller output twist information and writes to a csv file.
@@ -291,7 +278,7 @@ class DataCollection(Node):
         # Add the two lists together
         data = control_tstamp + control_data
         # Append the csv file with this data
-        append_csv_file(self.control_filepath, data)
+        append_csv_file(self.filepaths["control_value_csv"], data)
 
 def append_csv_file(filepath, data):
     """This function appends the csv file with the data and a timestamp."""
@@ -304,89 +291,6 @@ def append_csv_file(filepath, data):
             log = csv.writer(file)
             # Write the data to the file
             log.writerow(data)
-
-def create_comment_file(date_time_str, timekeeper_info, files_as_strings, filepath):
-    """This function creates a comments file to reference what was used for an experiment."""
-
-    # Unpack the timekeeper info
-    start_time = timekeeper_info[0]
-    timekeeper_mode = timekeeper_info[1]
-    # Unpack the lists
-    configs_as_strings = files_as_strings[0]
-    rotate_frame_config_str = configs_as_strings[0]
-    filter_str = configs_as_strings[1]
-    controller_config_str = configs_as_strings[2]
-
-
-    objects_as_strings = files_as_strings[1]
-    rotate_frame_obj_list = objects_as_strings[0]
-    controller_obj_str = objects_as_strings[1]
-
-    names_as_strings = files_as_strings[2]
-    rotate_frame_controller_names = names_as_strings[0]
-
-
-    # Define a string to separate the comment file sections
-    separator = "-------------------------------------------------------------------"
-    # Create the comments file
-    with open(filepath, mode="w", encoding='utf-8') as comment:
-        comment.write(separator)
-
-        # Leave space at the top for user comments
-        comment.write("\nUser Comments:")
-        comment.write("\n")
-        comment.write("\n")
-        comment.write("\n")
-        comment.write("\n"+separator)
-
-        # Record the date and time the simulation was conducted
-        comment.write("\nExperiment Conducted At:")
-        comment.write("\n"+date_time_str)
-        comment.write("\n"+separator)
-
-        # Record the timekeeper start time
-        comment.write("\nTimekeeper Information:")
-        comment.write("\nStart Time:")
-        comment.write("\n"+start_time)
-        comment.write("\nTimekeeper Mode:")
-        comment.write("\n"+timekeeper_mode)
-        comment.write("\n"+separator)
-
-        # Record the rotate frame config file used
-        comment.write("\nRotate Frame Configuration Used:")
-        comment.write("\n"+rotate_frame_config_str )
-        comment.write("\n"+separator)
-
-        # Record the rotate frame objects used
-        for entry in enumerate(rotate_frame_controller_names):
-            # Get the index
-            index = entry[0]
-            # Get the velocity controller name
-            name = entry[1]
-            # Get the object string
-            obj_str = rotate_frame_obj_list[index]
-            # Record the object string
-            comment.write("\nRotate Frame Velocity Controller Name:")
-            comment.write("\n"+name)
-            comment.write("\n")
-            comment.write("\nSpin Profile Object Used:")
-            comment.write("\n"+obj_str)
-            comment.write("\n"+separator)
-
-        # Record the filter used
-        comment.write("\nFilter Configuration Used:")
-        comment.write("\n"+filter_str)
-        comment.write("\n"+separator)
-
-        # Record the controller used
-        comment.write("\nController Configuration Used:")
-        comment.write("\n"+controller_config_str)
-        comment.write("\n"+separator)
-
-        # Record the controller object used
-        comment.write("\nController Object Used:")
-        comment.write("\n"+controller_obj_str)
-        comment.write("\n"+separator)
 
 def main(args=None):
     """This will initialize and launch the data collection node."""

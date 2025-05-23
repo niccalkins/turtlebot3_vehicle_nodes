@@ -47,30 +47,24 @@ user@machine:~$ ~/extremum-seeking$ pip install -e .
 user@machine:~$ git clone https://gitlab.com/dsim-lab/ros-packages/ros-esc.git
 ```
 
-## On Startup:
+## To Start An Experiment:
 
-Everytime the turtlebot is powered on, there are some tasks that need to be completed
-before starting an experiment. Please manually enter these commands into the terminal
-to ensure the rotating frame servo motor is operational, and that the RPi has the
-correct time for documentation.
+Note please activate the Pigpiod Daemon before experiments with the following command:
+```
+user@machine:~$ sudo pigpiod
+```
+And enter the password "turtlebot" when prompted. This setups up the GPIO pins on
+the Raspberry Pi so they can be used to both power the servo motor and read the
+signals from the encoder.
 
-To activate the servo motor, use the following command, and then use the password
-"turtlebot" to activate the pigpio daemon.
+Note please set the date and time before experiments with the following command:
 ```
-sudo pigpiod
-```
-
-To set the date and time on the RPi, use the following command.
-This must be done everytime the turtlebot is turned on, since the date resets.
-```
-sudo date -s "{Month} {Day} {Hour}:{Min} {Year}"
+user@machine:~$ sudo date -s "{Month} {Day} {Hour}:{Min} {Year}"
 ```
 For example
 ```
-sudo date -s "Jan 29 9:53 2025"
+user@machine:~$ sudo date -s "Jan 29 9:53 2025"
 ```
-
-## To Start An Experiment:
 
 This package contains launch files which start an experiment with this turtlebot.
 These following steps are all handled by the xml launch file within this package. 

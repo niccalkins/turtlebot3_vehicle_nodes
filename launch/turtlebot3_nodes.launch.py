@@ -5,7 +5,6 @@
 a test with the turtlebot 3 vehicle.
 """
 
-import os
 from launch import LaunchDescription
 from launch.actions import ExecuteProcess
 
@@ -18,10 +17,22 @@ def generate_launch_description():
     ### Initialize Variables
     # Entity name
     entity_name = 'tb3_6'
-    # Set the encoder publishing rate
-    encoder_publish_rate = 20
     # Set the initial position of the rotating frame in degrees
-    rotating_frame_initial_angular_position = -90.0
+    rotating_frame_initial_angular_position = -90
+    # Set the encoder publishing rate
+    encoder_publish_rate = 40
+
+    # Select if you would like to collect vicon data for this experiment
+    # This requires different setups for the data collection node depending
+    # on if the experiment is collecting or not collecting this information
+    collect_vicon_data = True
+
+    # Initialize Configuration filepaths
+    # pylint: disable=line-too-long
+    rotate_frame_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/config_files/rotate_frame_config_files/turtlebot_bnf_rotation.json'
+    filter_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/config_files/filter_config_files/tb_directional_filter_bnf_spinning.json'
+    controller_node_config = '/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/config_files/controller_config_files/tb_directional_controller.json'
+    # pylint: enable=line-too-long
 
     # Select what sensor to use to gather cost values
     # Different sensors require different ROS communication setups
@@ -29,29 +40,30 @@ def generate_launch_description():
     # ["microphone", "photoresistor"]
     sensor_name = "photoresistor"
 
-    # Select if you would like to collect vicon data for this experiment
-    # This requires different setups for the data collection node depending
-    # on if the experiment is collecting or not collecting this information
-    collect_vicon_data = True
+    # If photoresistor is selected, please specify if
+    # 'Voltage' or 'Resistance' measurements are desired
+    sensor_datatype = 'Resistance'
+
+    # Please describe details about the sensor and the type of data it is collecting
+    if sensor_name == "microphone":
+        # Please describe how we are using the microphone to compute a cost value
+        sensor_datatype = "RMS Sound Pressure Level"
+        # Please describe the cost value's units
+        sensor_units = "Decibels"
+
+    elif sensor_name == "photoresistor":
+        # If we're collecting voltage data
+        if sensor_datatype == "Voltage":
+            sensor_units = "Volts"
+        # If we're collecting resistance data
+        if sensor_datatype == "Resistance":
+            sensor_units = "Ohms"
+    
+    # Compile information into a string separated by commas
+    physical_sensor_info = sensor_name+","+sensor_datatype+","+sensor_units
 
     # Directory to save the test folders to
-    data_collection_filepath = os.path.expanduser(
-        '~/turtlebot_rotating_mic_tests'
-    )
-
-    # Initialize Configuration filepaths
-    # pylint: disable=line-too-long
-    rotate_frame_node_config = os.path.expanduser(
-        '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/rotate_frame_config_files/turtlebot_bnf_rotation.json'
-    )
-    filter_node_config = os.path.expanduser(
-        '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/filter_files/tb_directional_filter_bnf_spinning.json'
-    )
-    controller_node_config = os.path.expanduser(
-        '~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/files/controller_config_files/tb_directional_controller.json'
-    )
-    # pylint: enable=line-too-long
-
+    data_collection_filepath = '/home/pi/turtlebot_rotating_sensor_tests'
 
     ### Initialize Package Names
     tb3_nodes_pkg = 'turtlebot3_vehicle_nodes'
@@ -188,6 +200,9 @@ def generate_launch_description():
             photoresistor_inp_timekeeper_topic,
             photoresistor_out_topic,
 
+            # User desired measurement mode
+            sensor_datatype,
+
             # Uncomment the following to view data in terminal:
             # '--display'
         ],
@@ -288,6 +303,10 @@ def generate_launch_description():
                 # Give the optional input vicon topic
                 "--collect_vicon_data",
                 data_collection_inp_vicon_topic,
+
+                # Give optional details about the sensor used
+                "--physical_sensor_information",
+                physical_sensor_info,
             ],
             output='screen'
         )
@@ -314,6 +333,10 @@ def generate_launch_description():
                 data_collection_inp_cost_topic,
                 data_collection_inp_filter_topic,
                 data_collection_inp_control_topic,
+
+                # Give optional details about the sensor used
+                "--physical_sensor_information",
+                physical_sensor_info
             ],
             output='screen'
         )

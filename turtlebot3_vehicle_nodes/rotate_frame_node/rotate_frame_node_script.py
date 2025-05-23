@@ -20,13 +20,9 @@ and forth spin type is selected. Note these are all accomplished with
 optional command line arguments.
 """
 
-import os
 import json
 import sys
-filepath = os.path.expanduser(
-    "~/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes"
-)
-sys.path.append(filepath)
+sys.path.append("/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes")
 import argparse
 import time
 import numpy as np

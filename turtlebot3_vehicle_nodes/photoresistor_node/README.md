@@ -19,5 +19,5 @@ Output Topic Publishing:
 cd ~/turtlebot3_ws
 colcon build --packages-select turtlebot3_vehicle_nodes
 source install/setup.bash
-ros2 run turtlebot3_vehicle_nodes photoresistor_node {input_timekeeper_topic} {output_topic} --display
+ros2 run turtlebot3_vehicle_nodes photoresistor_node {input_timekeeper_topic} {output_topic} {value_of_interest} --display
 ```
