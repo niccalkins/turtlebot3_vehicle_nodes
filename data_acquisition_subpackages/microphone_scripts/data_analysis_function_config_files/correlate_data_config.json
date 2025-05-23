@@ -1,0 +1,9 @@
+{
+    "path": "/home/pi/microphone_scripts/data_analysis_functions.py",
+    "analysis_object": "Correlation_Value",
+    "params":{
+        "pref": 20e-6,
+        "sample_size": 512,
+        "reference_datafile": "/home/pi/microphone_scripts/correlation_reference_signals/2000hz_tone_snippet.csv"
+    }
+}

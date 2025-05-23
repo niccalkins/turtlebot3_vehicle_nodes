@@ -1,0 +1,15 @@
+{
+    "filepath": "/home/pi/turtlebot3_ws/src/ros_esc/ros_esc/controller_node/controller_objects/turtlebot_vehicle.py",
+    "object_name": "Directional_Controller",
+    "gains":{
+        "k_v": 1.0,
+        "w_z": 5.0
+    },
+    "params":{
+        "wheel_radius": 0.033,
+        "wheel_distance": 0.158,
+        "wheel_max_rpm": 70,
+        "set_max_vx": 0.10,
+        "set_max_wz": 0.50
+    }
+}

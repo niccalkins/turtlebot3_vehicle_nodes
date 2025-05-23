@@ -1,0 +1,73 @@
+{
+    "CascadeFilter":[
+        {
+            "ParallelFilter":[
+                {
+                    "CascadeFilter":[
+                        {
+                            "FunctionFilter":{
+                                "function": "u[0]",
+                                "idim": 1,
+                                "odim": 1
+                            }
+                        },
+                        {
+                            "WashoutFilter":{
+                                "omega": 1.0
+                            }
+                        }
+                    ]
+                },
+                {
+                    "CascadeFilter":[
+                        {
+                            "FunctionFilter":{
+                                "function": "u[1]",
+                                "idim": 1,
+                                "odim": 1
+                            }
+                        },
+                        {
+                            "FunctionFilter":{
+                                "function": [
+                                    "a1*cos(phi)-a2",
+                                    "(2/d)*sin(phi)"
+                                ],
+                                "symbols": ["phi","phi"],
+                                "substitutions": [
+                                    {
+                                        "a1": "(2*pi**2)/(d*(pi**2-8))",
+                                        "a2": "(4*pi)/(d*(pi**2-8))",
+                                        "d": 0.1524
+                                    },
+                                    {
+                                        "d": 0.1524
+                                    }
+                                ],
+                                "idim": 1,
+                                "odim": 2
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "FunctionFilter":{
+                "function": [
+                    "u[0]*u[1]",
+                    "u[0]*u[2]"
+                ],
+                "idim": 3,
+                "odim": 2
+            }
+        },
+        {
+            "DirectionalFilter":{
+                "param_ode": "RMSpropFlow",
+                "k": [0.1,0.1],
+                "omega_l": 1.0
+            }
+        }
+    ]
+}
