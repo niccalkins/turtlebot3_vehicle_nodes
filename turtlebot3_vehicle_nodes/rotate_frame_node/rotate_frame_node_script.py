@@ -12,7 +12,9 @@ start time to sync up any time dependent nodes used.
 import os
 import json
 import sys
-sys.path.append("/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes")
+sys.path.append(os.path.expanduser(
+    "~/ros2_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes"
+))
 import argparse
 import time
 import numpy as np
@@ -57,7 +59,7 @@ class RotateFrame(Node):
         parser.add_argument('input_enc_topic', type=str, help=input_enc_msg)
         parser.add_argument('output_timekeeper_topic', type=str, help=output_timekeeper_msg)
         parser.add_argument('config', type=str, help=rot_frame_config)
-        parser.add_argument("--starting_position", type=float, help=start_position_msg,dest="start_pos")
+        parser.add_argument("--starting_position", type=str, help=start_position_msg,dest="start_pos")
         args = parser.parse_args()
 
         # Expand the filepath if the ~ character is used
@@ -78,7 +80,7 @@ class RotateFrame(Node):
         # Set the initial angular position
         if args.start_pos is not None:
             # Ensure the starting angle is positive
-            self.starting_angle = args.start_pos % 360
+            self.starting_angle = float(args.start_pos) % 360
         else:
             self.starting_angle = 0 # default in degrees/rads
 

@@ -1,5 +1,5 @@
 {
     "WashoutFilter":{
-            "omega": 1.0
+            "omega": 0.5
             }
-    }
+}

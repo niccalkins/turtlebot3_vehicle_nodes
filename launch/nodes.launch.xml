@@ -14,17 +14,17 @@
     <arg name="input_encoder_data_to_filter" default="True" />
 
     <!-- Set the encoder node publishing rate -->
-    <arg name="encoder_publish_rate" default=40 />
+    <arg name="encoder_publish_rate" default='40' />
 
     <!-- Set the initial position of the rotating frame in degrees -->
-    <arg name="rotating_frame_init_angular_position" default=-90 />
+    <arg name="rotating_frame_init_angular_position" default='-90' />
 
     <!-- Set the default rotate frame configuration filepath -->
-    <arg name="rotate_frame_config_filepath" default="~/ros2_ws/src/ros_esc/ros_esc/rotate_frame_node/rotate_frame_config_files/turtlebot_vehicle/turtlebot_bnf_rotation.json" />
+    <arg name="rotate_frame_config_filepath" default="~/turtlebot3_ws/src/ros_esc/ros_esc/rotate_frame_node/rotate_frame_config_files/turtlebot_vehicle/turtlebot_bnf_rotation.json" />
     <!-- Set the default filter configuration filepath -->
-    <arg name="filter_config_filepath" default="~/ros2_ws/src/ros_esc/ros_esc/filter_node/filter_config_files/turtlebot_vehicle/adaptive_methods/turtlebot_rmsprop_filter_bnf_spinning.json"/>
+    <arg name="filter_config_filepath" default="~/turtlebot3_ws/src/ros_esc/ros_esc/filter_node/filter_config_files/turtlebot_vehicle/adaptive_methods/turtlebot_rmsprop_filter_bnf_spinning.json"/>
     <!-- Set the default controller configuration filepath -->
-    <arg name="controller_config_filepath" default="~/ros2_ws/src/ros_esc/ros_esc/controller_node/controller_config_files/turtlebot_vehicle/adaptive_methods/turtlebot_rmsprop_directional_controller.json"/>
+    <arg name="controller_config_filepath" default="~/turtlebot3_ws/src/ros_esc/ros_esc/controller_node/controller_config_files/turtlebot_vehicle/adaptive_methods/turtlebot_rmsprop_directional_controller.json"/>
     <!-- Set the directory to save simulation test results to -->
     <arg name="data_collection_filepath" default="~/turtlebot_rotating_sensor_tests"/>
 
