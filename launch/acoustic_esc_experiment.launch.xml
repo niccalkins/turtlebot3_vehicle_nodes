@@ -1,0 +1,17 @@
+<?xml version='1.0' ?>
+
+<launch>
+    <!-- Set the default entity name -->
+    <arg name="entity_name" default="turtlebot3" />
+
+    <!-- Launch the vehicle bringup -->
+    <executable cmd="ros2 launch turtlebot3_bringup robot.launch.py"/>
+
+    <!-- Launch the microphone node -->
+    <executable cmd="
+        ros2 run turtlebot3_vehicle_nodes microphone_node
+        $(var entity_name)/timekeeper_chatter
+        $(var entity_name)/cost_value_chatter
+    "
+    />
+</launch>

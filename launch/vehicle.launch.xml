@@ -1,8 +1,0 @@
-<?xml version='1.0' ?>
-
-<launch>
-    <!-- Launch the vehicle bringup -->
-    <include file="$(find-pkg-share turtlebot3_vehicle_nodes)/launch/vehicle_bringup.launch.py"/>
-    <!-- Launch the ROS2 nodes -->
-    <include file="$(find-pkg-share turtlebot3_vehicle_nodes)/launch/turtlebot3_nodes.launch.py"/>
-</launch>

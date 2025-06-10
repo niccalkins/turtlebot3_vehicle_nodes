@@ -3,23 +3,13 @@
 """The purpose of this script is to publish angular velocity commands
 to a rotating sensor frame as it spins atop the turtlebot. This script
 creates a rotate frame node which sends PWM command signals to the Parallax
-360 Feedback servo motor. This node subscribes to a user specified input
-topic which sends encoder information. This node expects Float64 messages
-from this input topic.
-
-To begin a test, the instant the first velocity command gets sent to the
-motor is considered the test's 'start time'. This node is responsible for
-publishing timekeeping information based off this start time to sync up any
-time dependent components used. This node publishes Float64 messages
-containing timekeeping information to this output topic.
-
-The user has the freedom to alter the parameters of the rotating
-sensor frame's spinning. The user can input an initial position, a
-speed in RPM, a spin type, and an envelope to spin within if the back
-and forth spin type is selected. Note these are all accomplished with
-optional command line arguments.
+360 Feedback servo motor. To begin a test, the instant the first velocity
+command gets sent to the motor is considered the test's 'start time'. This
+node is responsible for publishing timekeeping information based off this
+start time to sync up any time dependent nodes used.
 """
 
+import os
 import json
 import sys
 sys.path.append("/home/pi/turtlebot3_ws/src/turtlebot3_vehicle_nodes/turtlebot3_vehicle_nodes")
@@ -44,10 +34,8 @@ class RotateFrame(Node):
         # For parsing the input arguments
         description_msg = "\n".join([
             "This node is used to control the velocity of the rotating sensor frames ",
-            "attached to the Turtlebot. The user must specify one input topic to ",
-            "subscribe to. This node expects StampedFloat64MultiArray messages containing encoder ",
-            "information from that input topic. This node publishes Timekeeper messages ",
-            "containing the timekeeping information to a user specified output topic."
+            "attached to the Turtlebot. The user can configure the spin profile of the ",
+            "rotating sensor frame in a configuration file."
             ])
         input_enc_msg = "\n".join([
             "Please enter the input topic that is sending the encoder data, ",
@@ -72,8 +60,10 @@ class RotateFrame(Node):
         parser.add_argument("--starting_position", type=float, help=start_position_msg,dest="start_pos")
         args = parser.parse_args()
 
+        # Expand the filepath if the ~ character is used
+        config_filepath = os.path.expanduser(args.config)
         # Open the json file
-        with open(args.config, encoding='utf-8') as file:
+        with open(config_filepath, encoding='utf-8') as file:
             # Convert into a dictionary
             config_dict = json.load(file)
         # Loop through the entries in the config dict
@@ -125,9 +115,7 @@ class RotateFrame(Node):
         """
 
         # Check if we have an encoder reading
-        if self.ang_pos is None:
-            pass
-        else:
+        if self.ang_pos is not None:
             # Define the current angle
             current_angle = self.ang_pos
             # Convert desired angle to radians

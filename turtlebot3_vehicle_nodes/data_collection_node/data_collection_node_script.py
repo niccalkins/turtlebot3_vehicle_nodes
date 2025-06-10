@@ -80,7 +80,8 @@ class DataCollection(Node):
         # Create a default name for the new folder
         folder_title = f"Test_{self.date_time_str}"
         # Create the new folder to hold the test data
-        new_folder = f"{args.filepath}/{folder_title}"
+        filepath = os.path.expanduser(args.filepath)
+        new_folder = f"{filepath}/{folder_title}"
         # Create the new folder in the desired filepath directory
         os.makedirs(new_folder,exist_ok=True)
 
@@ -98,14 +99,14 @@ class DataCollection(Node):
         # Create a comments file to hold relevant information
         self.filepaths["comments_txt"] = f"{new_folder}/comments.txt"
         # Create a csv filepath to hold odometry information if Vicon is being used
-        if args.input_vicon_topic is not None:
+        if args.input_vicon_topic not in [None, ""]:
             self.filepaths["odometry_csv"] = f"{new_folder}/odometry.csv"
 
         # Organize the config filepaths into a dictionary
         config_files_dict = {}
-        config_files_dict["rotate_frame_config"] = args.rot_frame_filepath
-        config_files_dict["filter_config"] = args.filter_filepath
-        config_files_dict["controller_config"] = args.controller_filepath
+        config_files_dict["rotate_frame_config"] = os.path.expanduser(args.rot_frame_filepath)
+        config_files_dict["filter_config"] = os.path.expanduser(args.filter_filepath)
+        config_files_dict["controller_config"] = os.path.expanduser(args.controller_filepath)
         # Create a dictionary of the experiment parameters to use to write comments file
         self.exp_params = create_experiment_parameters_dict(config_files_dict)
 
@@ -136,7 +137,7 @@ class DataCollection(Node):
         )
 
         # If we're collecting vicon data
-        if args.input_vicon_topic is not None:
+        if args.input_vicon_topic not in [None, ""]:
             # Create a subscriber to the input vicon topic
             self.vicon_subscriber = self.create_subscription(
                 Odometry, args.input_vicon_topic, self.vicon_callback, 10
