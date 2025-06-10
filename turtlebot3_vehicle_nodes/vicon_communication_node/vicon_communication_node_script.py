@@ -45,15 +45,9 @@ class UDPClientNode(Node):
             "Please enter the output topic you want this node to publish to, ",
             "e.g. '/vicon_odom_chatter'."
         ])
-        display_msg = "\n".join([
-            "Use this option to display the data this node is publishing in the terminal. ",
-            "No data is printed to terminal by default."
-        ])
         parser = argparse.ArgumentParser(description=description_msg)
         parser.add_argument('input_timekeeping_topic', type=str, help=inp_timekeeper_topic_msg)
         parser.add_argument('output_topic', type=str, help=out_topic_msg)
-        parser.add_argument('--display', action=argparse.BooleanOptionalAction,
-                             default=False, help=display_msg, dest="display")
         args = parser.parse_args()
 
         # Initialize variables
@@ -69,13 +63,6 @@ class UDPClientNode(Node):
         self.vicon_publisher = self.create_publisher(
             Odometry, args.output_topic, 10
         )
-
-        # Create a subscriber to the output topic
-        # This will print out the data we're publishing in the terminal
-        if args.display:
-            self.vicon_subscriber = self.create_subscription(
-                Odometry, args.output_topic, self.print_data, 10
-            )
 
         # Initialize the data collection
         # Create a socket object for UDP communication
@@ -97,25 +84,6 @@ class UDPClientNode(Node):
 
         # Collect the start time of the experiment to reference
         self.start_time = msg.start_time
-
-    def print_data(self, msg=Odometry):
-        """This function subscribes to the data this node is publishing and prints to terminal."""
-
-        # Get the vehicle's position
-        x = msg.pose.pose.position.x # pylint: disable=invalid-name
-        y = msg.pose.pose.position.y # pylint: disable=invalid-name
-        z = msg.pose.pose.position.z # pylint: disable=invalid-name
-
-        # Get the vehicle's quaternions
-        # For reference, see eqns (11a-c):
-        # https://danceswithcode.net/engineeringnotes/quaternions/quaternions.html
-        qw = msg.pose.pose.orientation.w # pylint: disable=invalid-name
-        qx = msg.pose.pose.orientation.x # pylint: disable=invalid-name
-        qy = msg.pose.pose.orientation.y # pylint: disable=invalid-name
-        qz = msg.pose.pose.orientation.z # pylint: disable=invalid-name
-
-        data_array = np.array([x, y, z, qw, qx, qy, qz])
-        self.get_logger().info("Vicon Reading: "+str(data_array))
 
     def gather_vicon_data(self):
         """This receives data from the Vicon and relays it with ROS communication."""

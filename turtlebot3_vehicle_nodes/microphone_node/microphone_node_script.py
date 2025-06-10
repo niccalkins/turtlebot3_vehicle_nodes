@@ -29,9 +29,7 @@ class MicrophoneNode(Node):
             "however any results are sent via a serial connection to this RPi ",
             "responsible for running the ROS nodes. Upon execution, this node ",
             "reads microphone data it gets from the serial connection, and relays ",
-            "it using ROS communication. The user must specify an output topic to ",
-            "publish the data to. Note that this node publishes StampedFloat64MultiArray ",
-            "messages to the output topic."
+            "it using ROS communication."
         ])
         inp_timekeeper_topic_msg = "\n".join([
             "Please enter the input timekeeper topic to collect timekeeping info from, ",
@@ -41,15 +39,9 @@ class MicrophoneNode(Node):
             "Please enter the output topic you want this node to publish to, ",
             "e.g. '/microphone_chatter'."
         ])
-        display_msg = "\n".join([
-            "Use this option to display the data this node is publishing in the terminal. ",
-            "No data is printed to terminal by default."
-        ])
         parser = argparse.ArgumentParser(description=description_msg)
         parser.add_argument('input_timekeeping_topic', type=str, help=inp_timekeeper_topic_msg)
         parser.add_argument('output_topic', type=str, help=out_topic_msg)
-        parser.add_argument('--display', action=argparse.BooleanOptionalAction,
-                             default=False, help=display_msg, dest="display")
         args = parser.parse_args()
 
         # Initialize variables
@@ -67,13 +59,6 @@ class MicrophoneNode(Node):
         self.microphone_publisher = self.create_publisher(
             StampedFloat64MultiArray, args.output_topic, 100
         )
-
-        # Create a subscriber to the output topic
-        # This will print out the data we're publishing in the terminal
-        if args.display:
-            self.microphone_subscriber = self.create_subscription(
-                StampedFloat64MultiArray, args.output_topic, self.print_data, 10
-            )
         
         # Gather the serial data
         # Create a thread, targeting gather_serial_data
@@ -123,11 +108,6 @@ class MicrophoneNode(Node):
 
             # Publish the message to the output topic
             self.microphone_publisher.publish(msg)
-
-    def print_data(self,msg=StampedFloat64MultiArray):
-        """This function subscribes to the data this node is publishing and prints to terminal."""
-
-        self.get_logger().info("Microphone Reading: "+str(msg.data))
 
 def main(args=None):
     """This initializes and runs the microphone node."""

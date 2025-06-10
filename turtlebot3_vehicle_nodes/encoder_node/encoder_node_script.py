@@ -2,10 +2,9 @@
 
 """The purpose of this script is to publish rotary encoder readings that
 measure the angular position of the sensor frame as it spins atop the
-turtlebot. This script creates an encoder node which reads the feedback
-signal from the Parallax 360 Feedback servo motor and converts the PWM
-to an angular position in radians. This node publishes Float64 messages
-to the output topic. The user is able to set the publishing & sampling
+turtlebot. This encoder node reads the feedback PWM signal from the
+Parallax 360 Feedback servo motor and converts the PWM to an angular
+position in radians. The user is able to set the publishing & sampling
 rate of this encoder node with an optional command line argument.
 """
 
@@ -32,8 +31,7 @@ class EncoderNode(Node):
             "This node is used to publish absolute rotary encoder readings from the ",
             "Parallax 360 Feedback servo motor driving the rotation of the sensor frame. ",
             "Upon execution, this node publishes the angular positions of the rotating ",
-            "frame in units of radians. The user must specify an output topic to publish ",
-            "data to. Note that this node publishes Float64 messages to the output topic."
+            "frame in units of radians."
         ])
         inp_timekeeper_topic_msg = "\n".join([
             "Please enter the input timekeeper topic to collect timekeeping info from, ",
@@ -46,17 +44,11 @@ class EncoderNode(Node):
         publish_rate_msg = "\n".join([
             "Please enter a desired publishing rate for this node."
         ])
-        display_msg = "\n".join([
-            "Use this option to display the data this node is publishing in the terminal. ",
-            "No data is printed to terminal by default."
-        ])
         parser = argparse.ArgumentParser(description=description_msg)
         parser.add_argument('input_timekeeping_topic', type=str, help=inp_timekeeper_topic_msg)
         parser.add_argument('output_topic', type=str, help=out_topic_msg)
         parser.add_argument('--publish_rate', type=int,
                             help=publish_rate_msg, dest="rate")
-        parser.add_argument('--display', action=argparse.BooleanOptionalAction,
-                             default=False, help=display_msg, dest="display")
         args = parser.parse_args()
 
         # Setup items needed to read the servo motor feedback
@@ -85,13 +77,6 @@ class EncoderNode(Node):
         # Create a callback function to publish encoder readings
         self.publish_timer = self.create_timer(1/publish_rate, self.publish_reading)
 
-        # Create a subscriber to the output topic
-        # This will print out the data we're publishing in the terminal
-        if args.display:
-            self.encoder_subscriber = self.create_subscription(
-                StampedFloat64MultiArray, args.output_topic, self.print_data, 10
-            )
-
     def timekeeping_callback(self, msg: Timekeeper):
         """This function collects the timekeeper information to reference."""
 
@@ -111,9 +96,8 @@ class EncoderNode(Node):
 
         # Get the encoder reading
         angle = self.encoder_read()
-        if angle is None:
-            pass
-        else:
+        # Ensure we have the data we need to publish
+        if angle is not None:
             # Publish this reading with ros2 communications
             ros_msg = StampedFloat64MultiArray()
             # Add the header
@@ -122,6 +106,7 @@ class EncoderNode(Node):
             ros_msg.data = [float(angle/180*np.pi)]
 
             # If we have a timestamp, publish with a timestamp
+            # we don't necessairly need a timestamp to publish with this node
             if self.start_time is not None:
                 # Get the current time
                 current_time = time.time()
@@ -133,15 +118,10 @@ class EncoderNode(Node):
             # Publish the message
             self.encoder_publisher.publish(msg=ros_msg)
 
-    def print_data(self, msg=StampedFloat64MultiArray):
-        """This function subscribes to the data this node is publishing and prints to terminal."""
-
-        self.get_logger().info("Encoder Reading: "+str(msg.data)+" radians")
-
 def setup_pins():
     """This function sets up the pins on the RPI for PWM use.
 
-    Note the GPIO pin 23 is used to receive encoder PWM readings.
+    Note the Raspberry Pi GPIO pin 23 is used to receive encoder PWM readings.
 
     See the following link for more information on PWM generation:
     https://www.electronicwings.com/raspberry-pi/raspberry-pi-pwm-generation-using-python-and-c
@@ -157,13 +137,7 @@ def setup_pins():
     return encoder
 
 def main(args=None):
-    """Performs setup, then starts recording data from encoder.
-
-    This uses ros2 communications to create an encoder node.
-    This node will create a publisher that publishes data, and
-    a subscriber that subscribes to that data and prints
-    to the log.
-    """
+    """Performs setup, then starts recording data from encoder."""
 
     # Set up our pins and raspberry pi
     encoder = setup_pins()
@@ -173,11 +147,6 @@ def main(args=None):
     # Create a node inside this program
     # Pass our encoder into our node
     node = EncoderNode(encoder)
-
-    # We use the spin() function to keep a node alive, it will run continuously
-    # until you kill the node with ctrl + c. While the node is kept alive, all of
-    # the node callbacks are able to be run. We keep this node alive to communicate with
-    # ros2 functionalities until we want to kill it.
 
     try:
         rclpy.spin(node)

@@ -23,9 +23,8 @@ class PhotoresistorNode(Node):
         # For parsing the input arguments
         description_msg = "\n".join([
             "This node is used to publish readings from a photoresistor. ",
-            "The user must specify an output topic to publish the data to. ",
-            "Note that this node publishes StampedFloat64MultiArray messages to the ",
-            "output topic."
+            "The user can select if they would like to utilize Voltage or ",
+            "Resistance readings from the photoresistor sensor.",
         ])
         inp_timekeeper_topic_msg = "\n".join([
             "Please enter the input timekeeper topic to collect timekeeping info from, ",
@@ -39,16 +38,10 @@ class PhotoresistorNode(Node):
             "Please select the value of interest to operate with from the photoresistor, ",
             "either 'Voltage' or 'Resistance'."
         ])
-        display_msg = "\n".join([
-            "Use this option to display the data this node is publishing in the terminal. ",
-            "No data is printed to terminal by default."
-        ])
         parser = argparse.ArgumentParser(description=description_msg)
         parser.add_argument('input_timekeeping_topic', type=str, help=inp_timekeeper_topic_msg)
         parser.add_argument('output_topic', type=str, help=out_topic_msg)
         parser.add_argument('mode', type=str, help=value_of_interest_msg)
-        parser.add_argument('--display', action=argparse.BooleanOptionalAction,
-                             default=False, help=display_msg, dest="display")
         args = parser.parse_args()
 
         # Initialize variables
@@ -76,13 +69,6 @@ class PhotoresistorNode(Node):
         # Initialize the mode
         self.mode = args.mode
 
-        # Create a subscriber to the output topic
-        # This will print out the data we're publishing in the terminal
-        if args.display:
-            self.photoresistor_subscriber = self.create_subscription(
-                StampedFloat64MultiArray, args.output_topic, self.print_data, 10
-            )
-        
         # Gather the serial data
         # Create a thread, targeting gather_serial_data
         serial_data_thread = threading.Thread(target=self.gather_serial_data, args=())
@@ -157,15 +143,6 @@ class PhotoresistorNode(Node):
 
             # Publish the message to the output topic
             self.photoresistor_publisher.publish(msg)
-
-    def print_data(self, msg=StampedFloat64MultiArray):
-        """This function subscribes to the data this node is publishing and prints to terminal."""
-
-        # Print to terminal depending on the mode
-        if self.mode == "Voltage":
-            self.get_logger().info("Photoresistor Reading: "+str(msg.data)+" Volts")
-        else:
-            self.get_logger().info("Photoresistor Reading: "+str(msg.data)+" Ohms")
 
 def main(args=None):
     """This initializes and runs the photoresistor node."""
