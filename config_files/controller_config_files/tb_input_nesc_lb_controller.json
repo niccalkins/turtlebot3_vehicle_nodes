@@ -1,5 +1,5 @@
     {
-        "filepath": "/home/pi/turtlebot3_ws/src/ros_esc/ros_esc/controller_node/controller_objects/turtlebot_vehicle.py",
+        "filepath": "~/ros2_ws/src/ros_esc/ros_esc/controller_node/controller_objects/turtlebot_vehicle.py",
         "object_name": "Newton_LB_Forward_Velocity_Input_Controller",
         "gains":{
             "k_v": 0.15,
