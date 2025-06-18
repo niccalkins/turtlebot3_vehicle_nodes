@@ -91,33 +91,39 @@ class PhotoresistorNode(Node):
                 # The Arduino board is sending data in a string
                 values = self.ser.readline().decode('utf-8').rstrip()
 
-                # The data is in the format:
-                # v: (float), r: (float)
+                # Try to parse the data string
+                try:
+                    # The data is in the format:
+                    # v: (float), r: (float)
 
-                # Split the string by the comma
-                values_list = values.split(',')
+                    # Split the string by the comma
+                    values_list = values.split(',')
 
-                # Split the first entry by spaces
-                entry_one = values_list[0].split(' ')
-                # The voltage value is the last entry
-                # Multiply by negative one to ensure
-                # we are doing a minimization problem
-                voltage = float(entry_one[-1]) * -1
+                    # Split the first entry by spaces
+                    entry_one = values_list[0].split(' ')
+                    # The voltage value is the last entry
+                    # Multiply by negative one to ensure
+                    # we are doing a minimization problem
+                    voltage = float(entry_one[-1]) * -1
 
-                # Split the second entry by spaces
-                entry_two = values_list[1].split(' ')
-                # The resistance value is the last entry
-                resistance = float(entry_two[-1])
+                    # Split the second entry by spaces
+                    entry_two = values_list[1].split(' ')
+                    # The resistance value is the last entry
+                    resistance = float(entry_two[-1])
 
-                # If the user selects the Voltage mode
-                if self.mode == 'Voltage':
-                    self.output = voltage
-                # If the user selects the Resistance mode
-                else:
-                    self.output = resistance
+                    # If the user selects the Voltage mode
+                    if self.mode == 'Voltage':
+                        self.output = voltage
+                    # If the user selects the Resistance mode
+                    else:
+                        self.output = resistance
 
-                # Publish this value to the ROS output topic
-                self.publish_reading()
+                    # Publish this value to the ROS output topic
+                    self.publish_reading()
+                
+                # If an error is encountered, skip to the beginning of the loop
+                except:
+                    continue
 
     def publish_reading(self):
         """This publishes the photoresistor data with ROS communication."""
