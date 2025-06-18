@@ -11,7 +11,7 @@
 
     <!-- Specify if the filter needs angular position information
     from the encoder node appended to the cost values -->
-    <arg name="input_encoder_data_to_filter" default="True" />
+    <arg name="input_encoder_data_into_filter" default="True" />
 
     <!-- Set the encoder node publishing rate -->
     <arg name="encoder_publish_rate" default='40' />
@@ -59,7 +59,7 @@
         --filter_file
         $(var filter_config_filepath)
         --append_encoder_data
-        $(var input_encoder_data_to_filter)
+        $(var input_encoder_data_into_filter)
     "
     />
 

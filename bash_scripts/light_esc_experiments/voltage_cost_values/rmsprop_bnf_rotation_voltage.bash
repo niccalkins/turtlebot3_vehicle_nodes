@@ -14,7 +14,7 @@ ros2 launch turtlebot3_vehicle_nodes light_esc_experiment.launch.xml \
 sensor_name:='Photoresistor' \
 sensor_datatype:='Voltage' \
 sensor_units:='Volts' \
-input_encoder_data_to_filter:='True' \
+input_encoder_data_into_filter:='True' \
 rotating_frame_init_angular_position:='-90' \
 rotate_frame_config_filepath:='~/ros2_ws/src/ros_esc/ros_esc/rotate_frame_node/rotate_frame_config_files/turtlebot_vehicle/turtlebot_bnf_rotation.json' \
 filter_config_filepath:='~/ros2_ws/src/ros_esc/ros_esc/filter_node/filter_config_files/turtlebot_vehicle/adaptive_methods/turtlebot_rmsprop_filter_bnf_spinning.json' \

@@ -46,7 +46,7 @@
         sensor_name:=$(var sensor_name)
         sensor_datatype:=$(var sensor_datatype)
         sensor_units:=$(var sensor_units)
-        input_encoder_data_to_filter:=$(var input_encoder_data_to_filter)
+        input_encoder_data_into_filter:=$(var input_encoder_data_into_filter)
         encoder_publish_rate:=$(var encoder_publish_rate)
         rotating_frame_init_angular_position:=$(var rotating_frame_init_angular_position)
         rotate_frame_config_filepath:=$(var rotate_frame_config_filepath)
