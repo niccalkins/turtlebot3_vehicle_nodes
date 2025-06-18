@@ -2,8 +2,8 @@
     "filepath": "~/ros2_ws/src/ros_esc/ros_esc/controller_node/controller_objects/turtlebot_vehicle.py",
     "object_name": "Directional_Controller",
     "gains":{
-        "k_v": -0.05,
-        "w_z": -0.5
+        "k_vx": -0.05,
+        "k_wz": -0.5
     },
     "params":{
         "wheel_radius": 0.033,

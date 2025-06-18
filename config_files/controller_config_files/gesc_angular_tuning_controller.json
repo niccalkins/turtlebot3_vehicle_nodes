@@ -2,11 +2,11 @@
     "filepath": "~/ros2_ws/src/ros_esc/ros_esc/controller_node/controller_objects/turtlebot_vehicle.py",
     "object_name": "Angular_Velocity_Input_Controller",
     "gains":{
-        "k_v": 0.02,
-        "w_z": 1,
-        "alpha": 0.1,
+        "k_vx": 0.02,
+        "k_wz": 1,
+        "alpha": 0.3,
         "omega": 3,
-        "c": 600,
+        "c": 80,
         "d": 0
     },
     "params":{

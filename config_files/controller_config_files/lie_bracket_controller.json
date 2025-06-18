@@ -1,6 +1,6 @@
 {
     "filepath": "~/ros2_ws/src/ros_esc/ros_esc/controller_node/controller_objects/turtlebot_vehicle.py",
-    "object_name": "Lie_bracket_gesc",
+    "object_name": "Lie_Bracket_GESC_Controller",
     "gains":{
         "k_vx": 0.1,
         "k_wz": 1.0,
