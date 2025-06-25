@@ -10,6 +10,6 @@
         "wheel_distance": 0.158,
         "wheel_max_rpm": 70,
         "set_max_vx": null,
-        "set_max_wz": 0.25
+        "set_max_wz": 0.5
     }
 }
