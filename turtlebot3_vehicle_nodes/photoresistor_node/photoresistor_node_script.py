@@ -88,11 +88,11 @@ class PhotoresistorNode(Node):
         with self.ser:
             # This runs continuously
             while True:
-                # The Arduino board is sending data in a string
-                values = self.ser.readline().decode('utf-8').rstrip()
-
                 # Try to parse the data string
                 try:
+                    # The Arduino board is sending data in a string
+                    values = self.ser.readline().decode('utf-8').rstrip()
+                    
                     # The data is in the format:
                     # v: (float), r: (float)
 

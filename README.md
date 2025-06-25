@@ -73,3 +73,21 @@ user@machine:~$ colcon build --packages-select turtlebot3_vehicle_nodes ros_esc 
 user@machine:~$ source install/setup.bash
 user@machine:~$ ros2 launch turtlebot3_vehicle_nodes light_esc_experiment.launch.xml
 ```
+
+## To Manually Shutdown Processes
+
+To view active ros processes use the following command
+```
+user@machine:~$  ps aux | grep ros
+```
+The process ID is the second entry in the line for each process
+
+To view the process command name, make use of the process id {PID} and the following command
+```
+ps -p {PID} -o comm=
+```
+
+To kill that process with that command name {CMD_NAME} use the following command
+```
+pkill -9 {CMD_NAME}
+```

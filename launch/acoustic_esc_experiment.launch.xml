@@ -28,6 +28,10 @@
     <!-- Set the directory to save simulation test results to -->
     <arg name="data_collection_filepath" default="~/turtlebot_rotating_sensor_tests"/>
 
+    <!-- Kill old photoresistor and vicon processes before starting new ones -->
+    <executable cmd="pkill -9 microphone_node"/>
+    <executable cmd="pkill -9 vicon_communica"/>
+
     <!-- Launch the vehicle bringup -->
     <include file="$(find-pkg-share turtlebot3_vehicle_nodes)/launch/vehicle_bringup.launch.py"/>
 
