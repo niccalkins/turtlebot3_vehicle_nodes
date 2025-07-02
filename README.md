@@ -42,9 +42,17 @@ user@machine:~$ ~/extremum-seeking$ pip install -e .
 user@machine:~$ git clone https://gitlab.com/dsim-lab/ros-packages/ros-esc.git
 ```
 
+## Servo Motor Calibration:
+
+When installing this package on a newly built Turtlebot 3 vehicle, one may need to calibrate the Parallax 360 Servo Motor that drives the rotation of the sensor frame.
+
+The user should first calibrate the encoder zero degree angle [with the following calibration script](turtlebot3_vehicle_nodes/calibrate_encoder_zero_angle.py) so that zero degrees corresponds to the rotating sensor frame pointing directly in front of the vehicle. With this script, the user should also make any adjustments to the encoder readings to account for different gear ratios used. The user should modify [the parallax servo communication script](turtlebot3_vehicle_nodes/parallax_360_servo_communication.py) under the read PWM object to ensure the encoder readings are accurate.
+
+Next the user must calibrate the servo speed [with the following calibration script](turtlebot3_vehicle_nodes/calibrate_servo_speed.py). This script sweeps through several choice PWM command values and estimates the rotation speed of the sensor frame in units of RPM. The script fits a line to the data points and prints the linear fit to the terminal. This linear fit is used to calculate the appropriate PWM command to send to the servo for the user's arbitrary choice of RPM speed. The user should modify [the parallax servo communication script](turtlebot3_vehicle_nodes/parallax_360_servo_communication.py) under the write PWM object to ensure the motor speeds are accurate.
+
 ## To Start An Experiment:
 
-Note please activate the Pigpiod Daemon before experiments with the following command:
+Note please activate the Pigpio Daemon before experiments with the following command:
 ```
 user@machine:~$ sudo pigpiod
 ```
@@ -59,7 +67,7 @@ For example
 user@machine:~$ sudo date -s "Jan 29 9:53 2025"
 ```
 
-This package contains launch files which start an experiment with this turtlebot. These following steps are all handled by the xml launch files within this package. The launch procedure goes as follows:
+This package contains [several launch files](launch) which start an experiment with this turtlebot. These following steps are all handled by the xml launch files within this package. The launch procedure goes as follows:
 
 1. Launch the turtlebot bringup
 2. Launch the node for the sensor of interest for the extremum seeking experiment
@@ -73,6 +81,8 @@ user@machine:~$ colcon build --packages-select turtlebot3_vehicle_nodes ros_esc 
 user@machine:~$ source install/setup.bash
 user@machine:~$ ros2 launch turtlebot3_vehicle_nodes light_esc_experiment.launch.xml
 ```
+
+The user has the ability to set and alter parameters before starting an experiment. These can be passed in as additional command line arguments when launching the launch xml file. Launch command examples written as bash scripts can be found in the [bash scripts](bash_scripts) directory.
 
 ## To Manually Shutdown Processes
 

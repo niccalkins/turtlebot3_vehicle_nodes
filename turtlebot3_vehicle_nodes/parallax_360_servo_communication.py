@@ -35,13 +35,13 @@ class write_pwm:
 
         # Speed versus PWM model for clockwise rotation
         # These results were determined experimentally
-        self.cw_slope = 0.6187245225309531 # RPM/PWM
-        self.cw_offset = -912.4100014318105 # y intercept
+        self.cw_slope = -0.6311995161522762 # RPM/PWM
+        self.cw_offset = 955.8627845548483 # y intercept
 
         # Speed versus PWM model for clockwise rotation
         # These results were determined experimentally
-        self.ccw_slope = 0.6211361471615828 # RPM/PWM
-        self.ccw_offset = -935.9483219043436 # y intercept
+        self.ccw_slope = -0.6194075556930467 # RPM/PWM
+        self.ccw_offset = 909.2592343295009 # y intercept
 
     def send_pwm_command(self, pwm_signal):
         """This function sets the PWM signal on the GPIO pin directly.
@@ -135,6 +135,10 @@ class read_pwm:
         # Setup a callback function that will calculate the duty cycle
         self.cb = self.pi.callback(user_gpio=self.gpio, edge=pigpio.EITHER_EDGE, func=self.duty_cycle_callback)
 
+
+        ### Please specify the zero offset here from calibration tests
+        self.zero_offset = 226
+
     def duty_cycle_callback(self, gpio, edge, tick):
         """This function calculates the duty cycle based off the tick timings of rising and falling edges."""
         
@@ -175,9 +179,13 @@ class read_pwm:
             # Calculate the angular position in units full circle
             ang_pos = (self.duty_cycle-duty_cycle_min)*units_full_circle/(duty_cycle_max-duty_cycle_min+1)
 
-            # Calibrate the angular position
-            calib_factor = 13
-            ang_pos = (360-int(ang_pos)+calib_factor)%360
+            # Subtract the zero offset angle from the result
+            ang_pos = int(ang_pos) - self.zero_offset
+
+            # Ensure negative angles get converted to positive ones
+            if ang_pos < 0:
+                # Redefine the angle in a positive representation
+                ang_pos = 360 + ang_pos
 
             # Return the angular position in degrees
             return ang_pos
