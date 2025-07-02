@@ -157,7 +157,7 @@ class Mic_Scan():
         hat = mcc172(address)
         # Using only one channel on the MCC 172 daqhat
         # Sampling at channel 0 on the daq, 1 for channel 1
-        channels = [0]
+        channels = [1]
         num_channels = len(channels)
         # Needs this to tell scan what channel to read from
         channel_mask = chan_list_to_mask(channels)
