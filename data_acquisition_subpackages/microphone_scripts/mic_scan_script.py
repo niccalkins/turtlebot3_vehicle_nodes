@@ -263,7 +263,7 @@ class Mic_Scan():
         # Only publish if we have an output value
         if self.output is not None:
             # Convert our output to a packed message
-            output_msg = struct.pack("f", self.output//100*100)
+            output_msg = struct.pack("f", self.output)
             # Send that message over serial
             self.ser.write(output_msg)
             
