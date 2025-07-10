@@ -451,7 +451,7 @@ def main():
         # Determine the spin direction of the servo
         test_obj.conduct_spin_direction_test()
         # Run the experiment
-        # test_obj.conduct_speed_test()
+        test_obj.conduct_speed_test()
         # Plot the results once complete
         test_obj.plot_results()
     except KeyboardInterrupt:

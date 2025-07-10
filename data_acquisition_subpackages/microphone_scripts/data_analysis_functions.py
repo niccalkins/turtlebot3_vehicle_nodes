@@ -70,7 +70,7 @@ class RMS_Value(DataAnalysis):
         # Convert to decibels
         spl_value = 20*np.log10(rms_value)
         # Return the sound pressure level (dB) value
-        return spl_value*-1
+        return round(spl_value*-1, 0)
 
 class One_Third_Octave_Value(DataAnalysis):
     """This class calculates a cost value based on 1/3 octave data.

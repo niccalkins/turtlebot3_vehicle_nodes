@@ -1,0 +1,36 @@
+<?xml version='1.0' ?>
+
+<launch>
+    <!-- Set the default entity name -->
+    <arg name="entity_name" default="turtlebot3" />
+
+    <!-- Set the encoder node publishing rate -->
+    <arg name="encoder_publish_rate" default='40' />
+
+    <!-- Set the initial position of the rotating frame in degrees -->
+    <arg name="rotating_frame_init_angular_position" default='-90' />
+
+    <!-- Set the default rotate frame configuration filepath -->
+    <arg name="rotate_frame_config_filepath" default="~/ros2_ws/src/ros_esc/ros_esc/rotate_frame_node/rotate_frame_config_files/turtlebot_vehicle/full_rotation.json" />
+
+    <!-- Launch the encoder node -->
+    <executable cmd="
+        ros2 run turtlebot3_vehicle_nodes encoder_node
+        $(var entity_name)/timekeeper_chatter
+        $(var entity_name)/encoder_chatter
+        --publish_rate
+        $(var encoder_publish_rate)
+    "
+    />
+
+    <!-- Launch the rotate frame node -->
+    <executable cmd="
+        ros2 run turtlebot3_vehicle_nodes rotate_frame_node
+        $(var entity_name)/encoder_chatter
+        $(var entity_name)/timekeeper_chatter
+        $(var rotate_frame_config_filepath)
+        --starting_position
+        $(var rotating_frame_init_angular_position)
+    "
+    />
+</launch>
