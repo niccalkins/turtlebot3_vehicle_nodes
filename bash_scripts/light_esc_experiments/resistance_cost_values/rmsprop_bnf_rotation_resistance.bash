@@ -18,5 +18,5 @@ input_encoder_data_into_filter:='True' \
 rotating_frame_init_angular_position:='-90' \
 rotate_frame_config_filepath:='~/ros2_ws/src/ros_esc/ros_esc/rotate_frame_node/rotate_frame_config_files/turtlebot_vehicle/bnf_rotation.json' \
 filter_config_filepath:='~/ros2_ws/src/ros_esc/ros_esc/filter_node/filter_config_files/turtlebot_vehicle/adaptive_methods/rmsprop_filter_bnf_rotation.json' \
-controller_config_filepath:='~/ros2_ws/src/ros_esc/ros_esc/controller_node/controller_config_files/turtlebot_vehicle/adaptive_methods/rmsprop_directional_controller.json' \
+controller_config_filepath:='~/ros2_ws/src/ros_esc/ros_esc/controller_node/controller_config_files/turtlebot_vehicle/adaptive_methods/rmsprop_controller_bnf_rotation.json' \
 data_collection_filepath:='~/turtlebot_rotating_sensor_tests'
