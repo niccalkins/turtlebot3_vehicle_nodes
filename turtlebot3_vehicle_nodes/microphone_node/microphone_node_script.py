@@ -62,9 +62,9 @@ class MicrophoneNode(Node):
         
         # Gather the serial data
         # Create a thread, targeting gather_serial_data
-        serial_data_thread = threading.Thread(target=self.gather_serial_data, args=())
+        self.serial_data_thread = threading.Thread(target=self.gather_serial_data, args=())
         # Start the thread
-        serial_data_thread.start()
+        self.serial_data_thread.start()
 
     def timekeeping_callback(self, msg: Timekeeper):
         """This function collects the timekeeper information to reference."""
@@ -79,13 +79,21 @@ class MicrophoneNode(Node):
         with self.ser:
             # This runs continuously
             while True:
-                # Get the byte read from the serial connection
-                # one float is represented by 4 bytes
-                line = self.ser.read(4)
-                # Convert this to a float value
-                self.output = struct.unpack('f', line)[0]
-                # Publish this value to the ROS output topic
-                self.publish_reading()
+                try:
+                    # Get the bytes read from the serial connection
+                    line_bytes = self.ser.readline()
+                    # Convert this to a string
+                    line_str = line_bytes.decode('utf-8').strip()
+                    # Take the data from the string
+                    self.output = float(line_str.split(" ")[1])
+                    # Publish this value to the ROS output topic
+                    self.publish_reading()
+
+                except Exception as e:
+                    pass
+            
+                except KeyboardInterrupt:
+                    break
 
     def publish_reading(self):
         """This publishes the microphone data with ROS communication."""
@@ -120,7 +128,8 @@ def main(args=None):
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
-        pass
+        # Kill the serial thread
+        node.serial_data_thread.join()
     finally:
         # We wait for a keyboard interrupt, and then run the following
         # Destroy our node
