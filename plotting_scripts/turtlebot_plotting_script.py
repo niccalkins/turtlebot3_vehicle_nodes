@@ -7,10 +7,12 @@ the option to modify some plotting settings. All figures are saved
 within the test folder the data was gathered from. This script was
 specifically written for the turtlebot mounted with a rotating
 sensor frame.
+
+In a terminal please navigate to the ros2_ws directory and source
+the setup.bash file before running this script.
 """
 
 import os
-import numpy as np
 from ros_esc.helper_functions import extract_test_data
 from ros_esc.plotting_scripts.plotting_helper_functions import init_plot_style
 from ros_esc.plotting_scripts.plotting_vehicle_states import position_history, angular_position_history
@@ -22,7 +24,7 @@ def main():
 
     # Define the rotating sensor frame's arm length
     global Arm_Length 
-    Arm_Length = 0.1524 # 0.1524 meters is equal to 6"
+    Arm_Length = 0.18
 
     # Specify plot style variables here
     plot_style = init_plot_style()
@@ -74,11 +76,6 @@ def make_figures(test_folder_directory, test_folder_contents, plot_style):
 
     # If there is odometry data to reference
     if "odom_tstamps" in test_data:
-        # Vicon measures position in mm, convert to meters
-        test_data["odom_position"][0] = np.array(test_data["odom_position"][0]) / 1000
-        test_data["odom_position"][1] = np.array(test_data["odom_position"][1]) / 1000
-        test_data["odom_position"][2] = np.array(test_data["odom_position"][2]) / 1000
-
         # Plot the x value time history
         position_history('X', plot_style, test_data, test_folder_directory)
         # Plot the y value time history

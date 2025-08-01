@@ -10,18 +10,18 @@ Input Topic Subscriptions:
 
 - Input Encoder Topic: Used to collect Float64Multiarray messages that contain encoder readings which will be saved with a timestamp to a csv file.
 
+- Input Odometry Topic: Used to collect Odometry messages which will be saved locally for documentation
+
 - Input Cost Topic: Used to collect Float64MultiArray messages containing cost value data which will be saved with a timestamp to a csv file.
 
 - Input Filter Topic: Used to collect Float64MultiArray messages containing filter value data which will be saved with a timestamp to a csv file.
 
 - Input Control Topic: Used to collect Twist messages which will be parsed to determine velocity and angular velocity commands 
 
-- Input Vicon Topic: Optional input used to collect Odometry messages from the vicon system which will be saved locally for documentation
-
 ## Launch Command For This Node:
 
 The following terminal command launches this node. This can be put into a launch file to automatically run this node in an experiment.
 
 ```
-ros2 run turtlebot3_vehicle_nodes data_collection_node {filepath} {rotate_frame_config} {filter_node_config} {control_node_config} {inp_timekeeper_topic} {inp_encoder_topic} {inp_cost_topic} {inp_filter_topic} {inp_control_topic} --collect_vicon_data {inp_vicon_topic} --physical_sensor_information {string_of_sensor_info}
+ros2 run turtlebot3_vehicle_nodes data_collection_node {filepath} {rotate_frame_config} {filter_node_config} {control_node_config} {inp_timekeeper_topic} {inp_encoder_topic} {inp_odom_topic} {inp_cost_topic} {inp_filter_topic} {inp_control_topic} --physical_sensor_information {string_of_sensor_info}
 ```

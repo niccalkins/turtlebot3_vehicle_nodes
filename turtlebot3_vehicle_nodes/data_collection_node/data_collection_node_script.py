@@ -41,7 +41,7 @@ class DataCollection(Node):
         filter_filepath_msg = "Please enter the filepath to the filter used for this test."
         controller_filepath_msg = "Please enter the filepath to the controller config used for this test."
         inp_encoder_topic_msg = "Please enter the input topic to take encoder data from."
-        inp_vicon_topic_msg = "Please enter the input topic to take vicon data from."
+        inp_odom_topic_msg = "Please enter the input topic to take odometry data from."
         inp_cost_topic_msg = "Please enter the input topic to take cost data from."
         inp_filter_topic_msg = "Please enter the input topic to take filter data from."
         inp_control_topic_msg = "Please enter the input topic to take control data from."
@@ -64,11 +64,10 @@ class DataCollection(Node):
         # These arguments tell this node what topics to collect data from
         parser.add_argument('input_timekeeper_topic', type=str, help=inp_timekeeper_topic_msg)
         parser.add_argument('input_encoder_topic', type=str, help=inp_encoder_topic_msg)
+        parser.add_argument('input_odom_topic', type=str, help=inp_odom_topic_msg)
         parser.add_argument('input_cost_topic', type=str, help=inp_cost_topic_msg)
         parser.add_argument('input_filter_topic', type=str, help=inp_filter_topic_msg)
         parser.add_argument('input_control_topic', type=str, help=inp_control_topic_msg)
-        parser.add_argument('--collect_vicon_data', type=str,
-                            help=inp_vicon_topic_msg, dest="input_vicon_topic")
         parser.add_argument('--physical_sensor_information', type=str,
                             help=physical_sensor_info_msg, dest="physical_sensor_info")
         args = parser.parse_args()
@@ -98,9 +97,15 @@ class DataCollection(Node):
         self.filepaths["control_value_csv"] = f"{new_folder}/control_value.csv"
         # Create a comments file to hold relevant information
         self.filepaths["comments_txt"] = f"{new_folder}/comments.txt"
-        # Create a csv filepath to hold odometry information if Vicon is being used
-        if args.input_vicon_topic not in [None, ""]:
-            self.filepaths["odometry_csv"] = f"{new_folder}/odometry.csv"
+        # Create a csv filepath to hold odometry information
+        self.filepaths["odometry_csv"] = f"{new_folder}/odometry.csv"
+
+        # Indicate if the vicon communication node is being used
+        if 'vicon' in args.input_odom_topic:
+            self.odom_topic_name = 'vicon'
+        # Indicate if the turtlebot's odom topic is being used
+        elif 'odom' in args.input_odom_topic:
+            self.odom_topic_name = 'odom'
 
         # Organize the config filepaths into a dictionary
         config_files_dict = {}
@@ -136,12 +141,10 @@ class DataCollection(Node):
             StampedFloat64MultiArray, args.input_encoder_topic, self.encoder_callback, 10
         )
 
-        # If we're collecting vicon data
-        if args.input_vicon_topic not in [None, ""]:
-            # Create a subscriber to the input vicon topic
-            self.vicon_subscriber = self.create_subscription(
-                Odometry, args.input_vicon_topic, self.vicon_callback, 10
-            )
+        # Create a subscriber to the input odom topic
+        self.odom_subscriber = self.create_subscription(
+            Odometry, args.input_odom_topic, self.odom_callback, 10
+        )
 
         # Create a subscriber to the input cost value topic
         self.cost_value_subscriber = self.create_subscription(
@@ -200,8 +203,8 @@ class DataCollection(Node):
         # Append the csv file
         append_csv_file(self.filepaths["encoder_csv"], data)
 
-    def vicon_callback(self, msg=Odometry):
-        """This function collects the vicon information."""
+    def odom_callback(self, msg=Odometry):
+        """This function collects the odom information."""
 
         # Get the timestamp from the message
         seconds = msg.header.stamp.sec
