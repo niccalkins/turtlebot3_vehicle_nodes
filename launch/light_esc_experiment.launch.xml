@@ -16,6 +16,9 @@
     <!-- Set the encoder node publishing rate -->
     <arg name="encoder_publish_rate" default='40' />
 
+    <!-- Set the default odometry method -->
+    <arg name="odom_method" default="dead_reckoning" />
+
     <!-- Set the initial position of the rotating frame in degrees -->
     <arg name="rotating_frame_init_angular_position" default='-90' />
 
@@ -28,9 +31,9 @@
     <!-- Set the directory to save simulation test results to -->
     <arg name="data_collection_filepath" default="~/turtlebot_rotating_sensor_tests"/>
 
-    <!-- Kill old photoresistor communication and vicon communication processes before starting new ones -->
+    <!-- Kill old photoresistor communication and odometry node processes before starting new ones -->
     <executable cmd="pkill -9 photoresistor_n"/>
-    <executable cmd="pkill -9 vicon_communica"/>
+    <executable cmd="pkill -9 odometry_node"/>
 
     <!-- Launch the vehicle bringup -->
     <include file="$(find-pkg-share turtlebot3_vehicle_nodes)/launch/vehicle_bringup.launch.py"/>
@@ -52,6 +55,7 @@
         sensor_units:=$(var sensor_units)
         input_encoder_data_into_filter:=$(var input_encoder_data_into_filter)
         encoder_publish_rate:=$(var encoder_publish_rate)
+        odom_method:=$(var odom_method)
         rotating_frame_init_angular_position:=$(var rotating_frame_init_angular_position)
         rotate_frame_config_filepath:=$(var rotate_frame_config_filepath)
         filter_config_filepath:=$(var filter_config_filepath)

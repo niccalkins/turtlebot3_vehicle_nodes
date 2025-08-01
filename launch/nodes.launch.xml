@@ -16,6 +16,9 @@
     <!-- Set the encoder node publishing rate -->
     <arg name="encoder_publish_rate" default='40' />
 
+    <!-- Set the default odometry method -->
+    <arg name="odom_method" default="dead_reckoning" />
+
     <!-- Set the initial position of the rotating frame in degrees -->
     <arg name="rotating_frame_init_angular_position" default='-90' />
 
@@ -75,11 +78,13 @@
     "
     />
 
-    <!-- Launch the vicon communication node -->
+    <!-- Launch the odometry node -->
     <executable cmd="
-        ros2 run turtlebot3_vehicle_nodes vicon_communication_node
+        ros2 run turtlebot3_vehicle_nodes odometry_node
         $(var entity_name)/timekeeper_chatter
-        $(var entity_name)/vicon_chatter
+        $(var entity_name)/odom_chatter
+        --odom_method
+        $(var odom_method)
     "
     />
 
@@ -92,11 +97,10 @@
         $(var controller_config_filepath)
         $(var entity_name)/timekeeper_chatter
         $(var entity_name)/encoder_chatter
+        $(var entity_name)/odom_chatter
         $(var entity_name)/cost_value_chatter
         $(var entity_name)/filter_value_chatter
         $(var entity_name)/control_value_chatter
-        --collect_vicon_data
-        $(var entity_name)/vicon_chatter
         --physical_sensor_information
         $(var sensor_name),$(var sensor_datatype),$(var sensor_units)
     "

@@ -30,7 +30,7 @@ setup(
             "rotate_frame_node = turtlebot3_vehicle_nodes.rotate_frame_node.rotate_frame_node_script:main",
             "microphone_node = turtlebot3_vehicle_nodes.microphone_node.microphone_node_script:main",
             "photoresistor_node = turtlebot3_vehicle_nodes.photoresistor_node.photoresistor_node_script:main",
-            "vicon_communication_node = turtlebot3_vehicle_nodes.vicon_communication_node.vicon_communication_node_script:main",
+            "odometry_node = turtlebot3_vehicle_nodes.odometry_node.odometry_node_script:main",
             "data_collection_node = turtlebot3_vehicle_nodes.data_collection_node.data_collection_node_script:main",
         ],
     },
