@@ -15,6 +15,7 @@ sensor_name:='Photoresistor' \
 sensor_datatype:='Voltage' \
 sensor_units:='Volts' \
 input_encoder_data_into_filter:='False' \
+odom_method:='vicon' \
 rotating_frame_init_angular_position:='0' \
 rotate_frame_config_filepath:='~/ros2_ws/src/ros_esc/ros_esc/rotate_frame_node/rotate_frame_config_files/turtlebot_vehicle/no_rotation.json' \
 filter_config_filepath:='~/ros2_ws/src/ros_esc/ros_esc/filter_node/filter_config_files/turtlebot_vehicle/gradient_methods/angular_tuning_filter.json' \
