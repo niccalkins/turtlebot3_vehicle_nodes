@@ -137,7 +137,7 @@ class read_pwm:
 
 
         ### Please specify the zero offset here from calibration tests
-        self.zero_offset = 310
+        self.zero_offset = 45
 
     def duty_cycle_callback(self, gpio, edge, tick):
         """This function calculates the duty cycle based off the tick timings of rising and falling edges."""
