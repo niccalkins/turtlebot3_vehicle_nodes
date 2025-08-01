@@ -6,6 +6,7 @@ with a "params" dictionary. The object's analyze data function will then be
 used to operate on an input dataset of microphone data.
 """
 
+import os
 from abc import ABC, abstractmethod
 import numpy as np
 import csv
@@ -70,7 +71,7 @@ class RMS_Value(DataAnalysis):
         # Convert to decibels
         spl_value = 20*np.log10(rms_value)
         # Return the sound pressure level (dB) value
-        return round(spl_value*-1, 0)
+        return spl_value*-1
 
 class One_Third_Octave_Value(DataAnalysis):
     """This class calculates a cost value based on 1/3 octave data.
@@ -418,7 +419,7 @@ class Correlation_Value(DataAnalysis):
         self.window = np.blackman(self.sample_size)
 
         # Get the filepath to the csv file with reference data
-        filepath = params["reference_datafile"]
+        filepath = os.path.expanduser(params["reference_datafile"])
         # Get the reference data from the csv file
         reference_data = read_csv_file(filepath)
         # Multiply the reference data by the window function

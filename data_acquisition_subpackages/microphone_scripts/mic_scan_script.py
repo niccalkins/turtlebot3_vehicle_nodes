@@ -10,6 +10,7 @@ will use this cost value data to run other ROS nodes during an experiment.
 # Use the following command to export the path to this script
 # export PATH=/home/pi/turtlebot3_micarray/mic_scan_script.py:$PATH
 
+import os
 import json
 import serial
 import struct
@@ -98,6 +99,7 @@ class Mic_Scan():
 
         # Create the serial connection object
         self.ser = serial.Serial('/dev/ttyS0', baudrate=115200)
+        # self.ser = serial.Serial('/dev/ttyUSB1', baudrate=9600)
         # Initialize the output
         self.output = None
 
@@ -242,7 +244,8 @@ class Mic_Scan():
                 # Filter the output value
                 if cost_value is not None:
                     # Put this value through a low pass filter
-                    self.output = self.lpf.filter_output(self.z_state, cost_value)
+                    output = self.lpf.filter_output(self.z_state, cost_value)
+                    self.output = round(output, 0)
                     # Update our filter state
                     self.z_state += dt * self.lpf.differential_equation(self.z_state, cost_value)
 
@@ -264,13 +267,17 @@ class Mic_Scan():
         if self.output is not None:
             # Convert our output to a packed message
             output_msg = struct.pack("f", self.output)
+
+            output_msg = '\ndata: '+str(self.output)
+            # Convert our output to a packed message
+            # output_msg = struct.pack("f", self.output)
             # Send that message over serial
-            self.ser.write(output_msg)
+            self.ser.write(output_msg.encode())
             
             # If the user has selected the display option
             if self.print_results:
                 # Print the output to the terminal
-                print(self.output)
+                print(output_msg)
 
 def chan_list_to_mask(chan_list):
     # type: (list[int]) -> int
@@ -316,6 +323,8 @@ def parse_analysis_funct_config(config_dict):
     # Get the name of the analysis function object to look for in that file
     funct_obj_name = config_dict["analysis_object"]
 
+    # Expand the user's home directory
+    filepath = os.path.expanduser(filepath)
     # Specify the module that needs to be imported
     spec = importlib.util.spec_from_file_location(script_name, filepath)
     # Creates a new module based on spec
