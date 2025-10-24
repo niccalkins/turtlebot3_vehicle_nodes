@@ -77,7 +77,7 @@ class OdometryNode(Node):
         args = parser.parse_args()
 
         # Initialize variables
-        self.start_time = None
+        self.start_time = 0
 
         # Create a subscriber to the timekeeping topic
         # This will tell give timekeeping information to reference
@@ -180,29 +180,29 @@ class OdometryNode(Node):
         """This publishes the vicon data with ROS communication."""
 
         # Ensure we have a start time to reference
-        if self.start_time is not None:
-            # Create Odometry message
-            odom_msg = Odometry()
+        # if self.start_time is not None:
+        # Create Odometry message
+        odom_msg = Odometry()
 
-            # Add the data
-            odom_msg.pose.pose.position.x = position[0]
-            odom_msg.pose.pose.position.y = position[1]
-            odom_msg.pose.pose.position.z = position[2]
-            odom_msg.pose.pose.orientation.x = orientation[0]
-            odom_msg.pose.pose.orientation.y = orientation[1]
-            odom_msg.pose.pose.orientation.z = orientation[2]
-            odom_msg.pose.pose.orientation.w = orientation[3]
+        # Add the data
+        odom_msg.pose.pose.position.x = position[0]
+        odom_msg.pose.pose.position.y = position[1]
+        odom_msg.pose.pose.position.z = position[2]
+        odom_msg.pose.pose.orientation.x = orientation[0]
+        odom_msg.pose.pose.orientation.y = orientation[1]
+        odom_msg.pose.pose.orientation.z = orientation[2]
+        odom_msg.pose.pose.orientation.w = orientation[3]
 
-            # Get the current time
-            current_time = time.time()
-            # Subtract the start time to get the experiment time
-            experiment_time = current_time - self.start_time
-            # Add this timestamp to the message
-            odom_msg.header.stamp.sec = int(experiment_time//1)
-            odom_msg.header.stamp.nanosec = int(experiment_time%1*1e9)
+        # Get the current time
+        current_time = time.time()
+        # Subtract the start time to get the experiment time
+        experiment_time = current_time - self.start_time
+        # Add this timestamp to the message
+        odom_msg.header.stamp.sec = int(experiment_time//1)
+        odom_msg.header.stamp.nanosec = int(experiment_time%1*1e9)
 
-            # Publish the message
-            self.odom_publisher.publish(odom_msg)
+        # Publish the message
+        self.odom_publisher.publish(odom_msg)
 
     def close_socket(self):
         """This shuts down the communication with the vicon."""

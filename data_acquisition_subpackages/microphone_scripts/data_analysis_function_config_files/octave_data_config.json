@@ -4,9 +4,9 @@
     "params":{
         "pref": 20e-6,
         "sample_size": 512,
-        "apply_a_weights": true,
+        "apply_a_weights": false,
         "octaves_of_interest": [2000],
-        "reference_spl_values": [100],
-        "squared_difference_weights": [1]
+        "reference_spl_values": [0],
+        "squared_difference_weights": [-1]
     }
 }

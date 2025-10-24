@@ -91,11 +91,11 @@ def make_figures(test_folder_directory, test_folder_contents, plot_style):
 
         # Plot the vehicle path with the sensor trajectory
         # Plot the vehicle path
-        plot_2d_path(
-            plot_style, test_data,
-            test_folder_directory, with_sensor_pose=True,
-            source_info=None
-        )
+        # plot_2d_path(
+        #     plot_style, test_data,
+        #     test_folder_directory, with_sensor_pose=True,
+        #     source_info=None
+        # )
 
     # Plot the cost values versus time
     cost_history(plot_style, test_data, test_folder_directory)
